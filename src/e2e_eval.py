@@ -103,12 +103,14 @@ def main():
     W = {name: cut(librosa.resample(sig, orig_sr=sr, target_sr=SR), starts) for name, sig in
          [("clean", x), ("mix", mix), ("guarded", gd)]}
     F = {k: features(v) for k, v in W.items()}
-    res = {"naive_mix": [], "naive_guarded": [], "adaptive_guarded": []}
+    res = {"naive_mix": [], "adaptive_mix": [], "naive_guarded": [], "adaptive_guarded": []}
     grp = {g: {k: [] for k in res} for g in ["speech", "silent"]}
     for k, (tr, te) in enumerate(StratifiedKFold(3, shuffle=True, random_state=0).split(np.zeros(len(y_lab)), y_lab)):
         m_clean = fit(F["clean"][tr], y_lab[tr], a.epochs, seed=k)
         m_adapt = fit(F["guarded"][tr], y_lab[tr], a.epochs, seed=k)
+        m_mix = fit(F["mix"][tr], y_lab[tr], a.epochs, seed=k)  # 방어 없이 말소리 섞인 녹음으로 학습한 공격자
         preds = {"naive_mix": evaluate(m_clean, F["mix"][te], y_lab[te])["pred"],
+                 "adaptive_mix": evaluate(m_mix, F["mix"][te], y_lab[te])["pred"],
                  "naive_guarded": evaluate(m_clean, F["guarded"][te], y_lab[te])["pred"],
                  "adaptive_guarded": evaluate(m_adapt, F["guarded"][te], y_lab[te])["pred"]}
         for name, p in preds.items():
@@ -119,7 +121,7 @@ def main():
         print(f"fold {k} ({time.time() - t0:.0f}s)", flush=True)
 
     out = {
-        "session": str(a.session), "keys": len(rows), "keys_in_speech": int(in_speech.sum()),
+        "session": str(a.session), "key_gain": a.key_gain, "keys": len(rows), "keys_in_speech": int(in_speech.sum()),
         "mode_decision": {"speech_keys_judged_speaking": float(dec[in_speech].mean()), "silent_keys_judged_silent": float(1 - dec[~in_speech].mean())},
         "muted_total": stats.muted / stats.total, "muted_in_speech_blocks": muted_speech, "warnings": len(stats.warnings),
         "estoi_mix": float(np.mean(est_mix)), "estoi_guarded": float(np.mean(est_gd)),

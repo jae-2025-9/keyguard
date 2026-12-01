@@ -1,3 +1,24 @@
 fold 0: top1 0.917 top5 0.994  (101s)
 fold 1: top1 0.922 top5 1.000  (242s)
 fold 2: top1 0.933 top5 0.994  (388s)
+fold 3: top1 0.911 top5 0.994  (527s)
+fold 4: top1 0.928 top5 0.983  (669s)
+{"train": "data/processed/m5pro.npz", "device": "mps", "epochs": 120, "mode": "5-fold CV", "top1": 0.9222222208976746, "top5": 0.9933333277702332, "seconds": 669.1}
+fold 0: top1 0.047 top5 0.183  (86s)
+fold 1: top1 0.053 top5 0.177  (162s)
+fold 2: top1 0.050 top5 0.173  (219s)
+{"train": "data/processed/m5pro_bgonly.npz", "device": "mps", "epochs": 60, "mode": "3-fold CV", "top1": 0.05000000074505806, "top5": 0.17777777711550394, "seconds": 219.3}
+{"train": "data/processed/zoom.npz", "device": "mps", "epochs": 120, "mode": "train→test", "test": "data/processed/m5pro.npz", "top1": 0.046666666865348816, "top5": 0.20666666328907013, "seconds": 142.2}
+{"train": "data/processed/m5pro.npz", "device": "mps", "epochs": 120, "mode": "train→test", "test": "data/processed/zoom.npz", "top1": 0.04777777940034866, "top5": 0.17555555701255798, "seconds": 123.4}
+none: 0.857 (140s)
+holes:20 (키당 지운 45ms): naive 0.166 adaptive 0.479 (296s)
+holes:40 (키당 지운 84ms): naive 0.052 adaptive 0.259 (451s)
+holes:60 (키당 지운 123ms): naive 0.034 adaptive 0.124 (603s)
+holes:80 (키당 지운 161ms): naive 0.037 adaptive 0.073 (745s)
+holes:100 (키당 지운 191ms): naive 0.028 adaptive 0.066 (899s)
+holes:120 (키당 지운 213ms): naive 0.027 adaptive 0.057 (1053s)
+long:150 (키당 지운 155ms): naive 0.024 adaptive 0.119 (1175s)
+long:300 (키당 지운 305ms): naive 0.028 adaptive 0.042 (1308s)
+burst (키당 지운 375ms): naive 0.028 adaptive 0.028 (1461s)
+deepfilter (키당 지운 0ms): naive 0.037 adaptive 0.259 (1593s)
+DONE

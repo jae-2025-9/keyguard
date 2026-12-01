@@ -1,0 +1,19 @@
+{
+  "data": "data/processed/m5pro.npz",
+  "chance": 0.027777777777777776,
+  "noise_level": 0.0014830941800028086,
+  "rows": [
+    {
+      "cond": "none",
+      "muted_ms": 0,
+      "naive_top1": 0.8566666642824808,
+      "adaptive_top1": 0.8566666642824808
+    },
+    {
+      "cond": "long:40",
+      "muted_ms": 45,
+      "naive_top1": 0.3722222149372101,
+      "adaptive_top1": 0.5900000135103861
+    }
+  ]
+}

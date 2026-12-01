@@ -1,0 +1,34 @@
+{
+  "session": "data/mine/Mac17_9_1202_0008",
+  "key_gain": 4.0,
+  "keys": 900,
+  "keys_in_speech": 433,
+  "mode_decision": {
+    "speech_keys_judged_speaking": 0.9353348729792148,
+    "silent_keys_judged_silent": 0.9892933618843683
+  },
+  "muted_total": 0.3549176146978427,
+  "muted_in_speech_blocks": 0.16647144097222222,
+  "warnings": 87,
+  "estoi_mix": 0.7355671725462124,
+  "estoi_guarded": 0.6087212404490396,
+  "attack_all": {
+    "naive_mix": 0.6366666666666666,
+    "adaptive_mix": 0.6644444444444445,
+    "naive_guarded": 0.02777777777777778,
+    "adaptive_guarded": 0.05666666666666667
+  },
+  "attack_speech": {
+    "naive_mix": 0.394919168591224,
+    "adaptive_mix": 0.5150115473441108,
+    "naive_guarded": 0.02771362586605081,
+    "adaptive_guarded": 0.057736720554272515
+  },
+  "attack_silent": {
+    "naive_mix": 0.860813704496788,
+    "adaptive_mix": 0.8029978586723768,
+    "naive_guarded": 0.027837259100642397,
+    "adaptive_guarded": 0.055674518201284794
+  },
+  "chance": 0.027777777777777776
+}

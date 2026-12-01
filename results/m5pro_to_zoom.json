@@ -1,0 +1,10 @@
+{
+  "train": "data/processed/m5pro.npz",
+  "device": "mps",
+  "epochs": 120,
+  "mode": "train→test",
+  "test": "data/processed/zoom.npz",
+  "top1": 0.04777777940034866,
+  "top5": 0.17555555701255798,
+  "seconds": 123.4
+}

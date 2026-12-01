@@ -41,6 +41,8 @@ def main():
     d = np.load(a.keys)
     KX = d["X"]
     rel = release_peaks(KX)
+    if "up" in d.files:  # 실제 키 기록의 뗀 시각
+        rel = np.where(d["up"] >= 0, d["up"], rel)
     gaps = rel - BEFORE
     peak = np.array([librosa.feature.rms(y=x[BEFORE:BEFORE + 1600], frame_length=640, hop_length=160)[0].max() for x in KX])
     files = sorted(a.speech.rglob("*.flac"))
@@ -90,7 +92,7 @@ def main():
         accs = []
         for k, (tr, te) in enumerate(StratifiedKFold(3, shuffle=True, random_state=0).split(np.zeros(len(y)), y)):
             accs.append(evaluate(fit(X[tr], y[tr], a.epochs, seed=k), X[te], y[te])["top1"])
-        r = {"L_ms": L, "n_windows": int(len(y)), "real_vs_fake_acc": float(np.mean(accs)),
+        r = {"keys": str(a.keys), "L_ms": L, "n_windows": int(len(y)), "real_vs_fake_acc": float(np.mean(accs)),
              "estoi_without_decoys": float(np.mean(est_no)), "estoi_with_decoys": float(np.mean(est_yes))}
         results.append(r)
         print(f"구멍 {L}ms: 진짜/가짜 구별 정확도 {r['real_vs_fake_acc']:.3f} (50%=못 가림), "

@@ -1,0 +1,20 @@
+{
+  "rows": [
+    {
+      "keys": "data/processed/m5pro.npz",
+      "L_ms": 60,
+      "n_windows": 1200,
+      "real_vs_fake_acc": 0.6366666754086813,
+      "estoi_without_decoys": 0.4023806025834794,
+      "estoi_with_decoys": 0.2502679607420917
+    },
+    {
+      "keys": "data/processed/m5pro.npz",
+      "L_ms": 120,
+      "n_windows": 1200,
+      "real_vs_fake_acc": 0.6233333150545756,
+      "estoi_without_decoys": 0.11658827357645313,
+      "estoi_with_decoys": 0.07112581633683325
+    }
+  ]
+}

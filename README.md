@@ -1,27 +1,137 @@
-# keystroke-acoustic
+# KeyGuard
 
-타이핑 소리로 누른 키를 알아내는 공격 모델과, 키를 누르고 뗀 시각으로 그 소리를 지우는 방어.
+화상회의로 새는 키보드 소리를 지우는 방어 프로그램과, 그 소리로 누른 키를 맞히는 공격 모델.
+제28회 컴퓨터소프트웨어학과 학술제(CODE ON STAGE) 출품작.
 
-## 녹음 (윈도우·맥 공통)
+![방어 맞바꿈 그래프](docs/tradeoff.png)
 
-키를 누른 시각과 뗀 시각, 마이크 소리를 같이 저장한다. 영문·한글 입력 상태 상관없음.
+발표자료 `docs/index.html` · 백업 PDF `docs/KeyGuard_발표.pdf` · 시연 영상 `docs/demo.mp4`(42초)
 
-맥 (터미널 앱에 마이크·입력 모니터링 권한 필요):
+## 한 줄 요약
 
-    cd ~/scratch/keystroke-acoustic
-    .venv/bin/python -I src/record.py data/mine/mac1 --reps 25
+- **공격**: 직접 녹음한 MacBook Pro(M5 Pro) 키보드 900타로 학습한 CNN이 소리만 듣고 키 36개 중 정답을 **92.2%** 맞힌다(상위 5개 후보 안 99.3%).
+- **방어**: 운영체제가 아는 키 누름·뗌 시각으로 그 구간 소리를 지워 가상 마이크로 넘긴다. 말이 없을 때는 방어를 아는 공격자도 **3.9%**(찍기 2.8%)까지 떨어진다.
+- **말하면서 칠 때**: 누름·뗌 순간만 80ms씩 지워 공격을 **7.4%**로 낮춘다. 대가로 몰아 치는 구간의 말소리가 끊긴다(ESTOI 0.70 → 0.29). 그래서 경고를 띄운다.
 
-윈도우 (PowerShell, Python 3.12):
+## 결과
 
-    py -3.12 -m venv .venv
-    .venv\Scripts\python -m pip install -r requirements-record.txt
-    .venv\Scripts\python -I src\record.py data\mine\win1 --reps 25
+모든 숫자는 `results/*.json`에서 `docs/build_docs.py`가 읽어 채운다.
 
-## 처리
+### 공격
 
-    .venv/bin/python -I src/segment_logged.py data/mine/mac1 data/processed/mac1.npz   # 자르기
-    .venv/bin/python -I src/train.py data/processed/mac1.npz                            # 같은 녹음 안 5겹 교차검증
-    .venv/bin/python -I src/defend.py data/processed/mac1.npz                           # 긴 구간 하나 지우기
-    .venv/bin/python -I src/defend_holes.py data/processed/mac1.npz                     # 누름·뗌 짧은 구간 두 개
+| 조건 | 키 맞힘 |
+|---|---|
+| 직접 녹음 M5 Pro 900타, 키를 섞어 한 번에 녹음, 5겹 교차검증 | 92.2% |
+| 공개 데이터(Harrison 외 2023, 16인치 M1 Pro) 줌 녹음 / 폰 녹음 | 99.2% / 99.7% |
+| 녹음 경로만 바뀜: 폰 → 줌 / 줌 → 폰 | 6.1% / 7.0% |
+| 다른 맥북: 공개 데이터 → M5 Pro / M5 Pro → 공개 데이터 | 4.7% / 4.8% |
+| 찍어서 맞힘 | 2.8% |
 
-공개 데이터: `data/harrison` (Harrison et al. 2023, github.com/JBFH-Dev/Keystroke-Datasets) → `src/segment.py`.
+같은 기종·같은 녹음 경로면 거의 다 맞히고, 기기나 경로가 바뀌면 무너진다. 실제 공격자는 피해자와 같은 기종으로 학습해야 하는데, 맥북은 기종이 적어 이 조건을 맞추기 쉽다.
+
+**공개 데이터셋의 배경 누설.** 공개 데이터는 키마다 따로 녹음해서, 키 소리를 지우고 직전 배경 50ms만 남겨도 23%를 맞힌다. 모든 창에 배경의 10배 크기 잡음을 깔아(`src/equalize.py`) 배경만으로는 6.6%로 떨어뜨린 뒤에도 키 소리로 98.4%를 맞혔다. 직접 녹음은 36개 키를 섞어 한 번에 녹음해 배경만으로 5.0%다.
+
+### 방어
+
+키 이벤트(pynput)와 실제 소리 시작의 차이는 중앙값 -3.7ms(10–90%: -7.6~5.5ms)다. 방어하는 쪽은 소리를 추측할 필요 없이 언제 눌렀는지 안다.
+
+방어는 반드시 **방어를 아는 공격자**(지워진 소리로 다시 학습)로 잰다. 모르는 공격자는 쉽게 속는다.
+
+| 방어 (직접 녹음 M5 Pro, 3겹 교차검증·80에폭) | 모르는 공격자 | 아는 공격자 |
+|---|---|---|
+| 방어 없음 | 85.7% | 85.7% |
+| 누름 40ms만 지움 | 37.2% | 59.0% |
+| 신경망 잡음 제거(DeepFilterNet3) | 3.7% | 25.9% |
+| 누름·뗌 80ms씩 지움(말하는 중 모드, 말소리 없이 잰 최악) | 3.7% | 7.3% |
+| 타이핑 동안 통째로(말 없을 때 모드) | 2.8% | 2.8% |
+
+신경망 잡음 제거는 말을 오히려 더 잘 들리게 하지만, 다시 학습한 공격자는 남은 흔적으로 키를 맞힌다. 누름·뗌 80ms씩 지우면 누르고 있는 시간(중앙 77ms)과 두 구멍이 겹쳐 키 소리를 거의 덮는다. 위 그래프는 지우는 양에 따른 공격 정확도와 말 알아듣기(ESTOI, 초당 4타로 몰아 친 구간)의 맞바꿈이다. 공개 데이터로 같은 실험을 하면 80ms 두 구멍 뒤에도 40% 넘게 남는 것처럼 보이는데, 배경 누설과 녹음에서 추정한 뗀 시각의 오차 탓이었다.
+
+**두 모드.** 말이 없으면 타이핑하는 동안 통째로 지우고, 말하는 중이면 누름·뗌 순간만 80ms씩 지우고 경고를 띄운다. 모드는 Silero VAD로 고른다. 키 소리만 있을 때 "말 없음" 정답 100%, 말+키일 때 "말 있음" 정답 100%. webrtcvad는 키 소리를 말로 착각해 "말 없음" 정답이 0%였다.
+
+### 실제 프로그램, 끝에서 끝까지
+
+직접 녹음한 17분·900타 녹음에 1분마다 번갈아 말소리(LibriSpeech)를 덮고 `src/guard.py`에 그대로 통과시켰다(키 이벤트 10ms 늦게 도착). 공격자는 방어를 알고 같은 조건의 녹음으로 다시 학습한다.
+
+- 말 없는 구간 키: 방어 없음 76.7% → KeyGuard **3.9%**
+- 말하는 구간 키(433타): 방어 없음 40.2% → KeyGuard **7.4%**
+- 모드 판정 정답 96.1%, 말 알아듣기(ESTOI, 1분 말소리 구간 전체, 약 1초에 1타) 0.84 → 0.70
+
+말소리 크기를 바꿔 봤다. 키 누름 봉우리가 말소리 평균의 2·4·8배일 때(말하는 구간 키, 방어 없음 → KeyGuard):
+
+- 2배: 40.2% → 7.4%, ESTOI 0.84 → 0.70
+- 4배: 51.5% → 5.8%, ESTOI 0.74 → 0.61
+- 8배: 68.4% → 6.5%, ESTOI 0.60 → 0.49
+
+말소리가 작을수록 방어가 없을 때 공격은 세지지만 KeyGuard를 거치면 한 자릿수로 남는다. 말 없는 구간은 세 경우 모두 2.4~5.6%다.
+
+## KeyGuard 쓰기
+
+마이크 → KeyGuard → 가상 마이크 → 회의 앱. 회의 앱의 마이크를 가상 장치로 고른다.
+
+```bash
+# 맥: BlackHole 2ch 설치 (brew install blackhole-2ch), 터미널에 마이크·입력 모니터링 권한
+.venv/bin/python src/guard.py live --out-device "BlackHole"
+
+# 윈도우: VB-CABLE 설치 (vb-audio.com/Cable)
+.venv\Scripts\python src\guard.py live --out-device "CABLE Input"
+
+# 녹음 파일로 처리(record.py 녹음 + 키 기록)
+.venv/bin/python src/guard.py file 녹음.wav 녹음.keys.csv 결과.wav
+```
+
+옵션: `--mode auto|mute|holes|off`, `--hole 80`(말하는 중 구멍 ms), `--hang 250`(마지막 키 뒤 더 지우는 ms), `--delay 60`(출력 지연 ms).
+
+## 재현
+
+```bash
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt
+
+# 공개 데이터
+git clone https://github.com/JBFH-Dev/Keystroke-Datasets data/harrison
+.venv/bin/python -I src/segment.py data/harrison/MBPWavs data/processed/phone.npz --skip 0
+.venv/bin/python -I src/segment.py data/harrison/Zoom data/processed/zoom.npz
+
+# 직접 녹음 (윈도우·맥 공통, 누름·뗌 시각 기록)
+.venv/bin/python -I src/record.py data/mine/내맥 --reps 25
+.venv/bin/python -I src/segment_logged.py data/mine/내맥 data/processed/mine.npz
+
+# 공격·방어 실험
+.venv/bin/python -I src/train.py data/processed/mine.npz                      # 교차검증
+.venv/bin/python -I src/tradeoff_attack.py data/processed/mine.npz --out results/tradeoff_attack_mine.json
+.venv/bin/python -I src/tradeoff_speech.py --keys data/processed/mine.npz --out results/tradeoff_speech_mine.json
+.venv/bin/python -I src/e2e_eval.py data/mine/내맥 --out results/e2e_mine.json
+```
+
+말소리 데이터: [LibriSpeech dev-clean-2](https://www.openslr.org/31/)를 `data/speech/`에 푼다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `src/record.py` | 키 소리 수집(마이크 + 누름·뗌 시각) |
+| `src/segment.py`, `segment_logged.py` | 키 소리 창 자르기(공개 데이터 / 직접 녹음) |
+| `src/train.py` | 로그 멜 + CNN 학습·평가 |
+| `src/equalize.py` | 공개 데이터 배경 누설 제거 |
+| `src/defense_ops.py`, `defend*.py`, `tradeoff_*.py` | 방어 연산과 맞바꿈 실험 |
+| `src/vad_check.py`, `decoy_holes.py` | VAD 비교, 가짜 구멍 실험 |
+| `src/guard.py` | KeyGuard 프로그램(실시간·파일) |
+| `src/e2e_eval.py` | 실제 녹음으로 끝에서 끝까지 검증 |
+| `src/lag_stats.py` | 키 이벤트와 실제 소리 시작의 시차 |
+| `src/demo_video.py` | 시연 영상 |
+| `src/plot_tradeoff.py` | 맞바꿈 그래프 |
+| `tests/` | KeyGuard 처리기·실시간 모드 연결 테스트(`.venv/bin/python -m pytest -q tests`) |
+| `docs/` | 발표자료(`index.html` 파일 하나, ←→로 넘김, N=발표자 노트 창, F=전체 화면), 백업 PDF, 시연 영상. `build_docs.py`가 결과 JSON으로 채운다 |
+
+## 한계
+
+- 말하면서 몰아 치면 그 구간 말소리가 많이 끊긴다(ESTOI 0.70 → 0.29).
+- 구멍 위치로 타이핑 리듬이 드러난다. 가짜 구멍을 같은 수만큼 섞어도 공격자가 진짜를 62~64% 가려내고(50%면 못 가림), 말소리는 더 끊긴다(구멍 60ms 기준 ESTOI 0.40 → 0.25).
+- 애플 음성 분리·줌 소음 억제는 실시간 오디오 경로가 필요해 아직 비교하지 못했다(DeepFilterNet3로 대신 쟀다).
+- 직접 녹음은 맥북 1대다. 윈도우 노트북·기계식 키보드는 아직 재지 않았다.
+- 옆자리에서 폰으로 녹음하는 공격은 범위 밖이다.
+
+## 데이터·참고
+
+- Harrison, Toreini, Mehrnezhad, "A Practical Deep Learning-Based Acoustic Side Channel Attack on Keyboards", 2023. 데이터: [JBFH-Dev/Keystroke-Datasets](https://github.com/JBFH-Dev/Keystroke-Datasets) (MIT)
+- LibriSpeech (CC BY 4.0), Silero VAD, DeepFilterNet3
+
+녹음 원본·가공 데이터는 저장소에 넣지 않았다(`data/`는 gitignore).

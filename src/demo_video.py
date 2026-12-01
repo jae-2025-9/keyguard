@@ -21,6 +21,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import defense_ops as D  # noqa: E402
 import guard as G  # noqa: E402
 from segment import BEFORE, KEYS, SR, cut  # noqa: E402
 from train import features, fit  # noqa: E402
@@ -37,7 +38,7 @@ BLUE, RED, WAVE = "#257de0", "#ec4647", "#9fb8d6"
 FPS = 30
 
 
-def synth(X, up, idx, rng, gap=(0.30, 0.45)):
+def synth(X, up, idx, rng, gap=(0.45, 0.65)):
     """키 소리 창들을 사람이 치는 간격으로 이어 붙인다. 누름·뗌 시각(샘플)을 같이 돌려준다."""
     t = int(0.6 * SR)
     press, rel = [], []
@@ -75,14 +76,15 @@ def predict(model, y, press):
         return [KEYS[i] for i in model(features(W).to(dev)).argmax(1).cpu().tolist()]
 
 
-def render_scene(frames_dir, start_no, title, sub, y, press, word, pred, note, warn=None):
+def render_scene(frames_dir, start_no, title, sub, y, press, word, pred, note, warn=None, hold=2.5):
+    """소리가 끝난 뒤 hold초 동안 마지막 화면을 멈춰 결과를 읽을 시간을 준다."""
     dur = len(y) / SR
-    n_frames = int(np.ceil(dur * FPS))
+    n_frames = int(np.ceil((dur + hold) * FPS))
     t = np.arange(len(y)) / SR
     step = max(1, len(y) // 4000)
     fig = plt.figure(figsize=(12.8, 7.2), dpi=100, facecolor=BG)
     for f in range(n_frames):
-        now = f / FPS
+        now = min(f / FPS, dur)
         fig.clf()
         fig.text(0.06, 0.90, title, fontsize=26, color=TEXT, weight="bold")
         fig.text(0.06, 0.85, sub, fontsize=14, color=TEXT2)
@@ -130,6 +132,42 @@ def title_card(frames_dir, start_no, lines, seconds=2.5):
     return n
 
 
+def speech_crops(files, n, length, rng):
+    """LibriSpeech에서 길이 length짜리 말소리 조각 n개(평균 크기 1로 맞춤)."""
+    pool = []
+    for f in files[:40]:
+        s, _ = librosa.load(f, sr=SR)
+        pool.append(s / active_rms(s))
+    out = np.empty((n, length), np.float32)
+    for i in range(n):
+        s = pool[rng.integers(len(pool))]
+        a = rng.integers(0, max(len(s) - length, 1))
+        seg = s[a:a + length]
+        out[i] = np.pad(seg, (0, length - len(seg)))
+    return out
+
+
+def key_peak(X):
+    return float(np.median([librosa.feature.rms(y=x[BEFORE:BEFORE + 1600], frame_length=640, hop_length=160)[0].max() for x in X]))
+
+
+def ending_lines():
+    """마지막 화면: 결과 JSON에서 숫자를 읽는다. 없으면 생략."""
+    import json
+    R = ROOT / "results"
+    try:
+        cv = json.loads((R / "m5pro_cv.json").read_text())["top1"]
+        e = json.loads((R / "e2e_m5pro_g2.json").read_text())
+    except FileNotFoundError:
+        return None
+    p = lambda v: f"{v * 100:.1f}%"  # noqa: E731
+    return [("결과 (직접 녹음한 맥북 900타)", 30, TEXT),
+            (f"공격: 같은 기종이면 {p(cv)} 맞힘", 22, TEXT),
+            (f"KeyGuard, 말 없을 때: {p(e['attack_silent']['adaptive_mix'])} → {p(e['attack_silent']['adaptive_guarded'])}  (찍기 2.8%)", 22, BLUE),
+            (f"KeyGuard, 말하면서 칠 때: {p(e['attack_speech']['adaptive_mix'])} → {p(e['attack_speech']['adaptive_guarded'])}", 22, BLUE),
+            ("방어를 알고 다시 학습한 공격자 기준 · github.com/jae-2025-9/keyguard", 16, TEXT2)]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("data", type=Path, help="segment_logged.py 결과(npz, 실제 녹음)")
@@ -137,6 +175,7 @@ def main():
     ap.add_argument("--word", default="korea2026")
     ap.add_argument("--speech", type=Path, default=ROOT / "data/speech/LibriSpeech/dev-clean-2")
     ap.add_argument("--epochs", type=int, default=100)
+    ap.add_argument("--key-gain", type=float, default=4.0, help="말하는 장면: 키 봉우리 / 말소리 평균")
     a = ap.parse_args()
     rng = np.random.default_rng(7)
     d = np.load(a.data)
@@ -148,6 +187,14 @@ def main():
     for k in range(len(KEYS)):
         held[rng.choice(np.where(y == k)[0], 4, replace=False)] = True
     model = fit(features(X[~held]), y[~held], a.epochs)
+    # 말하는 장면용 공격자: 말소리를 섞은 소리와, 그 위에 KeyGuard 구멍까지 낸 소리로 함께 학습(방어를 아는 공격자)
+    files = sorted(a.speech.rglob("*.flac"))
+    rng.shuffle(files)
+    Xtr, ytr, uptr = X[~held], y[~held], up[~held]
+    kp = key_peak(Xtr)
+    mixw = Xtr + speech_crops(files[1:], len(Xtr), X.shape[1], rng) * (kp / a.key_gain)
+    gw = np.stack([D.apply(w, D.spans_for([BEFORE], [u], "holes", 80, SR), "noise", kp * 0.02, rng) for w, u in zip(mixw, uptr)])
+    model_talk = fit(features(np.concatenate([mixw, gw])), np.concatenate([ytr, ytr]), a.epochs)
     pick, used = [], set()
     for ch in a.word:
         cands = [i for i in np.where(held & (y == KEYS.index(ch)))[0] if i not in used]
@@ -157,11 +204,9 @@ def main():
     audio = audio / np.abs(audio).max() * 0.6
 
     guarded = guard_offline(audio, press, rel, "mute")
-    files = sorted(a.speech.rglob("*.flac"))
-    rng.shuffle(files)
     s, _ = librosa.load(files[0], sr=SR)
     s = s[: len(audio)] if len(s) >= len(audio) else np.pad(s, (0, len(audio) - len(s)))
-    s = s / active_rms(s) * np.sqrt(np.mean(audio[press[0]:press[-1]] ** 2)) * 1.5
+    s = s / active_rms(s) * (key_peak(cut(audio, press)) / a.key_gain)  # 키 봉우리 = 말소리 평균의 key_gain배
     talk = audio + s
     talk_guarded = guard_offline(talk, press, rel, "holes")
 
@@ -170,8 +215,10 @@ def main():
          "키마다 소리가 조금씩 다르다. 그 차이를 CNN이 배운다.", None),
         ("2. KeyGuard: 말이 없을 때", "키를 누른 순간부터 뗄 때까지 배경 잡음으로 바꿔 회의 앱에 넘긴다", guarded,
          "운영체제가 아는 키 시각을 쓴다. 소리를 추측하지 않는다.", None),
-        ("3. KeyGuard: 말하면서 칠 때", "말은 살리고 누름·뗌 순간만 80ms씩 지운다", talk_guarded,
-         "말소리를 지키려면 덜 지워야 해서 보호가 약하다 → 경고를 띄운다.", "⚠ 말하면서 입력 중: 보호가 약합니다"),
+        ("3. 말하면서 칠 때: 방어 없음", "말소리가 키 소리를 일부 가린다. 그래도 공격은 남는다", talk,
+         "같은 입력에 말소리를 섞었다. 3·4번 공격자는 말소리 섞인 소리와 KeyGuard 처리된 소리로 학습했다.", None),
+        ("4. KeyGuard: 말하면서 칠 때", "말은 살리고 누름·뗌 순간만 80ms씩 지운다", talk_guarded,
+         "누르고 있는 시간(약 77ms)과 구멍이 겹쳐 키 소리를 거의 덮는다. 대신 말소리가 조금씩 끊긴다.", "말하면서 입력 중: 말소리가 조금씩 끊깁니다"),
     ]
     frames = ROOT / "data/demo_frames"
     if frames.exists():
@@ -181,14 +228,19 @@ def main():
     gap = np.zeros(int(2.5 * SR), np.float32)
     no += title_card(frames, no, [("KeyGuard", 44, TEXT), ("화상회의에서 새는 키보드 소리, 소리만으로 무엇을 쳤는지 알 수 있다", 18, TEXT2)])
     tracks.append(gap)
-    for title, sub, sig, note, warn in scenes:
-        pred = predict(model, sig, press)
+    for k_, (title, sub, sig, note, warn) in enumerate(scenes):
+        pred = predict(model if k_ < 2 else model_talk, sig, press)
         print(title, "".join(pred), flush=True)
-        no += render_scene(frames, no, title, sub, sig, press, a.word, pred, note, warn)
+        n = render_scene(frames, no, title, sub, sig, press, a.word, pred, note, warn)
+        no += n
         tracks.append(sig.astype(np.float32))
-        n_pad = int(np.ceil(len(sig) / SR * FPS)) * SR // FPS - len(sig)
+        n_pad = n * SR // FPS - len(sig)  # 멈춘 화면 동안은 무음
         if n_pad > 0:
             tracks.append(np.zeros(n_pad, np.float32))
+    lines = ending_lines()
+    if lines:
+        no += title_card(frames, no, lines, seconds=5)
+        tracks.append(np.zeros(5 * SR, np.float32))
     wav = ROOT / "data/demo_audio.wav"
     sf.write(wav, np.concatenate(tracks), SR)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(frames / "f%05d.png"),
