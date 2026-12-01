@@ -1,0 +1,10 @@
+{
+  "train": "data/processed/phone.npz",
+  "device": "mps",
+  "epochs": 120,
+  "mode": "train→test",
+  "test": "data/processed/zoom.npz",
+  "top1": 0.06111111119389534,
+  "top5": 0.20999999344348907,
+  "seconds": 67.3
+}

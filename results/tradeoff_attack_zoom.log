@@ -1,0 +1,12 @@
+none: 0.987 (91s)
+holes:20 (키당 지운 45ms): naive 0.429 adaptive 0.916 (177s)
+holes:40 (키당 지운 85ms): naive 0.144 adaptive 0.776 (275s)
+holes:60 (키당 지운 125ms): naive 0.084 adaptive 0.580 (362s)
+holes:80 (키당 지운 161ms): naive 0.058 adaptive 0.431 (448s)
+holes:100 (키당 지운 184ms): naive 0.056 adaptive 0.407 (533s)
+holes:120 (키당 지운 204ms): naive 0.050 adaptive 0.356 (634s)
+long:150 (키당 지운 155ms): naive 0.050 adaptive 0.461 (729s)
+long:300 (키당 지운 305ms): naive 0.037 adaptive 0.192 (821s)
+burst (키당 지운 375ms): naive 0.027 adaptive 0.031 (910s)
+fatal: Needed a single revision
+deepfilter (키당 지운 0ms): naive 0.011 adaptive 0.808 (1007s)

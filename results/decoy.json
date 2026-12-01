@@ -1,0 +1,18 @@
+{
+  "rows": [
+    {
+      "L_ms": 60,
+      "n_windows": 1200,
+      "real_vs_fake_acc": 0.6683333317438761,
+      "estoi_without_decoys": 0.41326558230446914,
+      "estoi_with_decoys": 0.2585650794675641
+    },
+    {
+      "L_ms": 120,
+      "n_windows": 1200,
+      "real_vs_fake_acc": 0.6466666658719381,
+      "estoi_without_decoys": 0.14475650091271774,
+      "estoi_with_decoys": 0.07763837800629751
+    }
+  ]
+}

@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeyGuard 발표</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #16181d;
+  --ink-2: #5b6170;
+  --rule: #e3e6ec;
+  --accent: #1f6fd1;
+  --accent-soft: #e8f0fb;
+  --warn: #d63b3c;
+  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #0d0f13; font-family: var(--sans); color: var(--ink); overflow: hidden; }
+.stage { position: fixed; inset: 0; display: grid; place-items: center; }
+.deck { position: relative; width: 1600px; height: 900px; transform-origin: center; }
+.slide {
+  position: absolute; inset: 0; background: var(--bg); padding: 88px 104px 72px;
+  display: flex; flex-direction: column; opacity: 0; pointer-events: none;
+  transition: opacity .35s ease, transform .45s cubic-bezier(.2,.8,.2,1); transform: translateX(28px);
+  /* 원고지처럼 얇은 격자 */
+  background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 100% 48px, 48px 100%; background-position: 0 -1px, -1px 0;
+  background-color: var(--bg);
+}
+.slide::before { content: ""; position: absolute; inset: 0; background: rgba(255,255,255,.86); }
+.slide > * { position: relative; }
+.slide.active { opacity: 1; pointer-events: auto; transform: none; }
+.slide.past { transform: translateX(-28px); }
+.kicker { font: 600 22px/1 var(--mono); color: var(--accent); letter-spacing: .04em; margin-bottom: 26px; }
+h1 { font-size: 76px; line-height: 1.15; letter-spacing: -.02em; font-weight: 800; }
+h2 { font-size: 58px; line-height: 1.2; letter-spacing: -.02em; font-weight: 800; margin-bottom: 56px; }
+.lead { font-size: 32px; line-height: 1.55; color: var(--ink-2); max-width: 1200px; }
+.big { font: 800 168px/1 var(--sans); letter-spacing: -.04em; color: var(--accent); }
+.big small { font-size: 56px; color: var(--ink-2); font-weight: 700; margin-left: 8px; }
+.row { display: flex; gap: 56px; align-items: flex-start; }
+.col { flex: 1; }
+.stat { border-top: 3px solid var(--ink); padding-top: 18px; }
+.stat .n { font: 800 116px/1 var(--sans); letter-spacing: -.03em; }
+.stat .n.accent { color: var(--accent); }
+.stat .n.warn { color: var(--warn); }
+.stat .l { font-size: 26px; color: var(--ink-2); margin-top: 12px; line-height: 1.45; }
+.chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.chip { font: 600 30px/1 var(--sans); padding: 18px 22px; border: 1.5px solid var(--ink); }
+.chip.on { background: var(--ink); color: #fff; }
+.flow { display: flex; align-items: center; gap: 0; margin-top: 24px; }
+.node { border: 2px solid var(--ink); padding: 30px 30px; font-size: 30px; font-weight: 700; min-width: 210px; text-align: center; background: #fff; }
+.node.key { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.node small { display: block; font-size: 17px; font-weight: 500; color: var(--ink-2); margin-top: 8px; }
+.arrow { flex: 0 0 64px; height: 2px; background: var(--ink); position: relative; }
+.arrow::after { content: ""; position: absolute; right: -2px; top: -6px; border: 7px solid transparent; border-left: 10px solid var(--ink); }
+.fig { width: 100%; border: 1px solid var(--rule); background: #fff; }
+.note-line { font-size: 26px; color: var(--ink-2); margin-top: 40px; line-height: 1.5; }
+.bar { height: 44px; background: var(--rule); position: relative; margin: 10px 0 30px; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); width: 0; transition: width 1.1s cubic-bezier(.2,.8,.2,1) .2s; }
+.bar i.warn { background: var(--warn); }
+.slide.active .bar i { width: var(--w); }
+.barlabel { display: flex; justify-content: space-between; font-size: 27px; font-weight: 600; }
+.barlabel span:last-child { font-family: var(--mono); }
+.footer { position: absolute; left: 104px; right: 104px; bottom: 34px; display: flex; justify-content: space-between; font: 500 16px/1 var(--mono); color: var(--ink-2); }
+video { width: 100%; max-height: 640px; background: #000; }
+.typing { font: 700 72px/1 var(--mono); letter-spacing: .12em; margin-top: 18px; }
+.typing .miss { color: var(--warn); }
+.typing .hit { color: var(--accent); }
+.qa { font: 800 140px/1 var(--sans); letter-spacing: -.03em; }
+/* 발표자 노트 창 */
+body.presenter { background: #111; color: #eee; overflow: auto; }
+body.presenter .stage { display: none; }
+#pv { display: none; padding: 28px 36px; font-family: var(--sans); }
+body.presenter #pv { display: block; }
+#pv .t { font: 600 18px var(--mono); color: #8ab4f8; }
+#pv .now { font-size: 30px; font-weight: 800; margin: 10px 0 18px; }
+#pv .notes { font-size: 24px; line-height: 1.7; white-space: pre-wrap; color: #ddd; max-width: 1100px; }
+#pv .next { margin-top: 28px; font-size: 18px; color: #999; }
+#pv .clock { position: fixed; right: 32px; top: 24px; font: 700 40px var(--mono); color: #fff; }
+@media print {
+  @page { size: 1600px 900px; margin: 0; }
+  html, body { background: #fff; overflow: visible; height: auto; }
+  .stage { position: static; display: block; }
+  .deck { transform: none !important; width: 1600px; height: auto; }
+  .slide { position: relative; opacity: 1; transform: none; page-break-after: always; height: 900px; }
+  .slide .bar i { width: var(--w); transition: none; }
+  video { display: none; }
+  .print-only { display: block !important; }
+}
+.print-only { display: none; }
+</style>
+</head>
+<body>
+<div class="stage"><div class="deck" id="deck">
+
+<section class="slide" data-notes="안녕하세요. 화상회의에서 키보드 소리로 무엇을 쳤는지 알아내는 공격을 직접 만들어 보고, 그걸 막는 방어 프로그램 KeyGuard를 만든 과정을 발표하겠습니다.">
+  <div class="kicker">제28회 컴퓨터소프트웨어학과 학술제 · CODE ON STAGE</div>
+  <h1>KeyGuard<br>화상회의로 새는 키보드 소리를 지운다</h1>
+  <p class="lead" style="margin-top:36px">타이핑 소리로 누른 키를 맞히는 공격 모델과, 키를 누른 시각으로 그 소리를 지우는 방어</p>
+  <div class="footer"><span>{{AUTHOR}}</span><span>github.com/{{REPO}}</span></div>
+</section>
+
+<section class="slide" data-notes="줌 수업이나 회의 중에 로그인할 일이 있죠. 2023년 영국 연구에서 맥북 키보드 소리를 줌으로 녹음해서 누른 키를 93% 맞혔습니다. 상대가 통화를 녹음하기만 하면 됩니다.">
+  <div class="kicker">01 문제</div>
+  <h2>줌 통화 중에 비밀번호를 치면</h2>
+  <div class="row" style="margin-top:20px">
+    <div class="col stat"><div class="n accent">93%</div><div class="l">줌 녹음만으로 맥북 키를 맞힌 비율<br>(Harrison 외, 2023)</div></div>
+    <div class="col stat"><div class="n">36개</div><div class="l">숫자 10개 + 영문 26개</div></div>
+    <div class="col stat"><div class="n">0원</div><div class="l">공격자가 할 일: 통화 녹음 버튼</div></div>
+  </div>
+  <p class="note-line">키마다 키보드 판 위치와 구조가 달라서 소리가 조금씩 다르다.</p>
+</section>
+
+<section class="slide" data-notes="먼저 공격을 직접 재현했습니다. 공개 데이터와, 직접 녹음한 M5 Pro 맥북 900타로 소리를 멜 스펙트로그램으로 바꿔 CNN을 학습시켰습니다. 녹음 도구는 키를 누른 시각과 뗀 시각을 같이 기록하게 만들었고, 윈도우와 맥에서 모두 돌아갑니다.">
+  <div class="kicker">02 공격 재현</div>
+  <h2>소리 → 멜 스펙트로그램 → CNN</h2>
+  <div class="row">
+    <div class="col stat"><div class="n accent">{{M5_CV}}%</div><div class="l">직접 녹음한 M5 Pro 맥북 900타<br>키를 섞어 한 번에 녹음, 5겹 교차검증</div></div>
+    <div class="col stat"><div class="n">{{ZOOM_CV}}%</div><div class="l">공개 데이터 줌 녹음<br>(논문 93%)</div></div>
+    <div class="col stat"><div class="n">{{M5_TOP5}}%</div><div class="l">M5 Pro, 상위 5개 후보 안에 정답</div></div>
+  </div>
+  <p class="note-line">녹음 도구: 누른 시각·뗀 시각을 함께 기록 · 윈도우·맥 공통 · 키 이벤트와 실제 소리 시작 차이 중앙 {{LAG}}ms</p>
+</section>
+
+<section class="slide" data-notes="공격에도 약점이 있습니다. 같은 키보드라도 녹음 경로가 폰에서 줌으로 바뀌면 6%로 무너지고, 다른 맥북으로 바꾸면 거의 찍는 수준입니다. 그래서 실제 공격자는 피해자와 같은 기종으로 학습해야 하는데, 맥북은 기종이 몇 개 안 돼서 오히려 쉽습니다.">
+  <div class="kicker">03 공격의 약점</div>
+  <h2>기기·녹음 경로가 바뀌면 무너진다</h2>
+  <div class="barlabel"><span>같은 녹음 안 (줌 → 줌)</span><span>{{ZOOM_CV}}%</span></div><div class="bar"><i style="--w:{{ZOOM_CV}}%"></i></div>
+  <div class="barlabel"><span>녹음 경로만 바뀜 (폰 → 줌)</span><span>{{P2Z}}%</span></div><div class="bar"><i class="warn" style="--w:{{P2Z}}%"></i></div>
+  <div class="barlabel"><span>다른 맥북 (공개 데이터 M1 Pro → 직접 녹음 M5 Pro)</span><span>{{Z2M}}%</span></div><div class="bar"><i class="warn" style="--w:{{Z2M}}%"></i></div>
+  <div class="barlabel"><span>찍어서 맞힘</span><span>2.8%</span></div><div class="bar"><i style="--w:2.8%;background:var(--ink-2)"></i></div>
+  <p class="note-line">→ 공격자는 같은 기종으로 학습해야 한다. 맥북은 기종이 적어서 이 조건을 맞추기 쉽다.</p>
+</section>
+
+<section class="slide" data-notes="실험하다가 함정을 하나 발견했습니다. 공개 데이터셋은 키마다 따로 녹음해서, 키 소리를 지우고 배경 50밀리초만 남겨도 23%를 맞혔습니다. 모델이 키 소리가 아니라 녹음 당시 배경을 외운 겁니다. 모든 녹음에 같은 크기의 잡음을 깔아 배경 차이를 덮었더니 배경만으로는 6.6%로 떨어졌고, 키 소리로는 여전히 {{EQ_CV}}%를 맞혔습니다. 직접 녹음할 때는 키를 섞어서 한 번에 녹음해 이 문제를 없앴습니다.">
+  <div class="kicker">04 함정</div>
+  <h2>공개 데이터셋의 배경 누설</h2>
+  <div class="row">
+    <div class="col stat"><div class="n warn">23%</div><div class="l">키 소리를 지우고 배경 50ms만 남겨도 맞힘<br>(키마다 따로 녹음한 탓)</div></div>
+    <div class="col stat"><div class="n">6.6%</div><div class="l">모든 녹음에 같은 잡음을 깐 뒤<br>배경만으로 맞힌 비율</div></div>
+    <div class="col stat"><div class="n accent">{{EQ_CV}}%</div><div class="l">배경을 평준화해도<br>키 소리로 맞힌 비율</div></div>
+  </div>
+  <p class="note-line">직접 녹음은 36개 키를 섞어 한 번에 녹음 → 배경만으로 {{M5_BG}}% (찍기 2.8%)</p>
+</section>
+
+<section class="slide" data-notes="방어의 핵심 아이디어는 하나입니다. 공격자는 소리만 듣고 추측해야 하지만, 내 컴퓨터는 내가 언제 키를 눌렀는지 정확히 압니다. 실측해 보니 키보드 이벤트 시각과 실제 소리 시작이 중앙값 {{LAG}}밀리초 차이였습니다. 그래서 마이크와 줌 사이에 끼어, 그 시각의 소리만 지우고 가상 마이크로 넘깁니다.">
+  <div class="kicker">05 방어 아이디어</div>
+  <h2>공격자는 추측하고, 내 컴퓨터는 안다</h2>
+  <div class="flow">
+    <div class="node">마이크</div><div class="arrow"></div>
+    <div class="node key">KeyGuard<small>키 누름·뗌 시각 · 음성 구간 검출</small></div><div class="arrow"></div>
+    <div class="node">가상 마이크<small>BlackHole · VB-CABLE</small></div><div class="arrow"></div>
+    <div class="node">줌 · 디스코드</div>
+  </div>
+  <div class="row" style="margin-top:56px">
+    <div class="col stat"><div class="n accent">{{LAG}}ms</div><div class="l">키 이벤트와 실제 소리 시작 차이(중앙)<br>10–90%: {{LAG10}}~{{LAG90}}ms</div></div>
+    <div class="col stat"><div class="n">60ms</div><div class="l">출력 지연. 이벤트가 늦게 와도<br>소리가 나가기 전에 지운다</div></div>
+  </div>
+</section>
+
+<section class="slide" data-notes="처음엔 누르는 소리만 지웠습니다. 방어를 모르는 공격자는 속았지만, 지워진 소리로 다시 학습한 공격자는 여전히 대부분 맞혔습니다. 키는 뗄 때도 소리가 나기 때문입니다. 신경망 잡음 제거도 같은 함정에 빠집니다. 말은 오히려 더 잘 들리지만 다시 학습한 공격자가 {{DF_ADAPT}}%를 맞힙니다.">
+  <div class="kicker">06 첫 시도와 실패</div>
+  <h2>속는 건 방어를 모르는 공격자뿐</h2>
+  <div class="row">
+    <div class="col">
+      <div class="barlabel"><span>누름 40ms만 지움 · 모르는 공격자</span><span>{{H40_NAIVE}}%</span></div><div class="bar"><i style="--w:{{H40_NAIVE}}%"></i></div>
+      <div class="barlabel"><span>누름 40ms만 지움 · 다시 학습한 공격자</span><span>{{H40_ADAPT}}%</span></div><div class="bar"><i class="warn" style="--w:{{H40_ADAPT}}%"></i></div>
+      <div class="barlabel"><span>신경망 잡음 제거 · 모르는 공격자</span><span>{{DF_NAIVE}}%</span></div><div class="bar"><i style="--w:{{DF_NAIVE}}%"></i></div>
+      <div class="barlabel"><span>신경망 잡음 제거 · 다시 학습한 공격자</span><span>{{DF_ADAPT}}%</span></div><div class="bar"><i class="warn" style="--w:{{DF_ADAPT}}%"></i></div>
+    </div>
+  </div>
+  <p class="note-line">방어는 "방어를 아는 공격자"를 기준으로 재야 한다. (직접 녹음 M5 Pro 기준)</p>
+</section>
+
+<section class="slide" data-notes="그래서 지우는 양을 바꿔 가며 공격 정확도와 말 알아듣기를 같이 쟀습니다. 가로축이 말을 얼마나 알아듣는지, 세로축이 공격이 맞힌 비율입니다. 많이 지울수록 공격은 떨어지지만 말도 같이 끊깁니다. 말하면서 칠 때는 공격을 크게 낮추면 말이 거의 안 들립니다. 반면 말이 없을 때 타이핑 구간을 통째로 지우면 찍는 수준까지 떨어지고, 지울 말도 없습니다.">
+  <div class="kicker">07 맞바꿈</div>
+  <h2 style="margin-bottom:20px">지울수록 공격은 막히고 말은 끊긴다</h2>
+  <img class="fig" src="tradeoff.png" alt="방어 설정별 말 알아듣기와 공격 정확도 그래프">
+</section>
+
+<section class="slide" data-notes="그래서 두 모드로 나눴습니다. 말이 없으면 타이핑하는 동안 통째로 지우고, 말하는 중이면 누름과 뗌 순간만 80밀리초씩 지우고 경고를 띄웁니다. 모드는 음성 구간 검출로 고르는데, 흔히 쓰는 webrtcvad는 키 소리를 말로 착각해서 쓸 수 없었고, 신경망 VAD인 Silero는 키 소리만 있는 구간을 전부 말 없음으로 맞혔습니다.">
+  <div class="kicker">08 두 모드</div>
+  <h2>말이 없으면 통째로, 말하는 중이면 짧게 + 경고</h2>
+  <div class="row">
+    <div class="col stat"><div class="n accent">{{VAD_SIL}}%</div><div class="l">Silero VAD: 키 소리만 있을 때<br>"말 없음" 정답</div></div>
+    <div class="col stat"><div class="n">{{VAD_SP}}%</div><div class="l">Silero VAD: 말+키일 때<br>"말 있음" 정답</div></div>
+    <div class="col stat"><div class="n warn">{{WEBRTC_SIL}}%</div><div class="l">webrtcvad: 키 소리만 있을 때<br>"말 없음" 정답 → 탈락</div></div>
+  </div>
+  <p class="note-line">비밀번호는 보통 말없이 친다 → 가장 중요한 순간에 가장 강한 모드</p>
+</section>
+
+<section class="slide" data-notes="이제 실제 프로그램을 끝에서 끝까지 검증했습니다. 직접 녹음한 17분짜리 900타 녹음에 1분마다 번갈아 말소리를 덮고, KeyGuard에 그대로 통과시켰습니다. 키 이벤트는 10밀리초 늦게 도착하게 했습니다. 말이 없는 구간에서는 방어를 아는 공격자도 {{E2E_SIL_ADAPT}}%, 찍는 수준입니다. 말하는 구간에서는 {{E2E_SP_ADAPT}}%로 보호가 약하고, 그래서 경고를 띄웁니다.">
+  <div class="kicker">09 실제 녹음으로 끝에서 끝까지</div>
+  <h2>17분 · 900타 · 1분마다 말 있음/없음</h2>
+  <div class="row">
+    <div class="col">
+      <div class="barlabel"><span>방어 없음 (말소리 섞임)</span><span>{{E2E_MIX}}%</span></div><div class="bar"><i class="warn" style="--w:{{E2E_MIX}}%"></i></div>
+      <div class="barlabel"><span>KeyGuard · 말 없는 구간 · 다시 학습한 공격자</span><span>{{E2E_SIL_ADAPT}}%</span></div><div class="bar"><i style="--w:{{E2E_SIL_ADAPT}}%"></i></div>
+      <div class="barlabel"><span>KeyGuard · 말하는 구간 · 다시 학습한 공격자</span><span>{{E2E_SP_ADAPT}}%</span></div><div class="bar"><i class="warn" style="--w:{{E2E_SP_ADAPT}}%"></i></div>
+    </div>
+    <div class="col" style="flex:.7">
+      <div class="stat"><div class="n accent">{{E2E_MODE}}%</div><div class="l">모드 판정 정답 (키 900타)</div></div>
+      <div class="stat" style="margin-top:28px"><div class="n" style="font-size:76px">{{E2E_ESTOI_MIX}} → {{E2E_ESTOI_G}}</div><div class="l">말 알아듣기(ESTOI) 방어 전 → 후</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-notes="시연 영상입니다. 학습에 쓰지 않은 녹음으로 korea2026을 치는 소리를 만들고, 공격 모델이 소리만 듣고 맞힙니다. KeyGuard를 켜면 같은 입력을 거의 맞히지 못합니다.">
+  <div class="kicker">10 시연</div>
+  <video src="demo.mp4" controls preload="metadata"></video>
+  <p class="print-only lead">시연 영상: docs/demo.mp4</p>
+</section>
+
+<section class="slide" data-notes="한계도 분명합니다. 말하면서 치는 입력은 지금 방식으로는 충분히 못 막고, 가짜 구멍을 섞어도 진짜 구멍을 65% 정도 가려냅니다. 애플 음성 분리와 줌 소음 억제 비교는 실시간 경로가 필요해서 본선 전까지 측정할 예정입니다. 옆자리에서 폰으로 녹음하는 공격은 범위 밖입니다.">
+  <div class="kicker">11 한계와 다음</div>
+  <h2>아직 못 막는 것</h2>
+  <div class="chips" style="flex-direction:column;align-items:flex-start;gap:16px">
+    <span class="chip">말하면서 치는 입력: 보호 약함 → 경고로 대신</span>
+    <span class="chip">가짜 구멍: 진짜 구멍을 {{DECOY}}% 가려냄 (50%면 못 가림)</span>
+    <span class="chip">애플 음성 분리 · 줌 소음 억제 비교 측정</span>
+    <span class="chip">윈도우 노트북 · 기계식 키보드 실측</span>
+    <span class="chip">옆자리 폰 녹음은 범위 밖</span>
+  </div>
+</section>
+
+<section class="slide" data-notes="정리하면, 공격은 같은 기종이면 거의 다 맞히고, 방어는 키 시각을 아는 쪽이 유리하다는 점을 이용합니다. 말이 없을 때는 찍는 수준까지 막을 수 있습니다. 질문 받겠습니다.">
+  <div class="kicker">정리</div>
+  <h2>소리를 추측하지 말고, 시각을 쓴다</h2>
+  <div class="row">
+    <div class="col stat"><div class="n accent">{{M5_CV}}%</div><div class="l">공격 (같은 기종)</div></div>
+    <div class="col stat"><div class="n">{{E2E_SIL_ADAPT}}%</div><div class="l">KeyGuard, 말 없을 때<br>(방어를 아는 공격자)</div></div>
+    <div class="col stat"><div class="n warn">{{E2E_SP_ADAPT}}%</div><div class="l">말하면서 칠 때 → 경고</div></div>
+  </div>
+  <p class="qa" style="margin-top:72px">Q&amp;A</p>
+  <div class="footer"><span>코드 · 데이터 처리 · 실험 재현: github.com/{{REPO}}</span><span>{{AUTHOR}}</span></div>
+</section>
+
+</div></div>
+
+<div id="pv"><div class="clock" id="clock">00:00</div><div class="t" id="pvt"></div><div class="now" id="pvnow"></div><div class="notes" id="pvnotes"></div><div class="next" id="pvnext"></div></div>
+
+<script>
+(() => {
+  const slides = [...document.querySelectorAll(".slide")];
+  const deck = document.getElementById("deck");
+  const ch = "BroadcastChannel" in window ? new BroadcastChannel("keyguard-deck") : null;
+  const presenter = location.search.includes("presenter");
+  let i = Math.max(0, Math.min(slides.length - 1, parseInt(location.hash.slice(1) || "1", 10) - 1));
+  const title = s => (s.querySelector("h1,h2")?.textContent || "").trim();
+  function fit() {
+    const k = Math.min(innerWidth / 1600, innerHeight / 900);
+    deck.style.transform = `scale(${k})`;
+  }
+  function show(n, broadcast = true) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, j) => { s.classList.toggle("active", j === i); s.classList.toggle("past", j < i); });
+    slides.forEach((s, j) => { const v = s.querySelector("video"); if (v && j !== i) v.pause(); });
+    history.replaceState(null, "", "#" + (i + 1));
+    if (presenter) {
+      document.getElementById("pvt").textContent = `${i + 1} / ${slides.length}`;
+      document.getElementById("pvnow").textContent = title(slides[i]);
+      document.getElementById("pvnotes").textContent = slides[i].dataset.notes || "";
+      document.getElementById("pvnext").textContent = i + 1 < slides.length ? "다음: " + title(slides[i + 1]) : "마지막 장";
+    }
+    countUp(slides[i]);
+    if (broadcast && ch) ch.postMessage({ i });
+  }
+  function countUp(slide) {
+    slide.querySelectorAll(".stat .n").forEach(el => {
+      const raw = el.dataset.raw || el.textContent;
+      el.dataset.raw = raw;
+      const m = raw.match(/^(-?[\d.]+)(\D*)$/);
+      if (!m || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = raw; return; }
+      const end = parseFloat(m[1]), dec = (m[1].split(".")[1] || "").length, t0 = performance.now();
+      const step = now => {
+        const k = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = (end * e).toFixed(dec) + m[2];
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  if (ch) ch.onmessage = e => show(e.data.i, false);
+  addEventListener("keydown", e => {
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+    else if (e.key === "f" || e.key === "F") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    else if (e.key === "n" || e.key === "N" || e.key === "p" || e.key === "P") window.open(location.pathname + "?presenter#" + (i + 1), "keyguard-presenter", "width=1200,height=760");
+  });
+  addEventListener("click", e => { if (e.target.closest("video")) return; if (!presenter) show(i + (e.clientX > innerWidth / 3 ? 1 : -1)); });
+  if (presenter) {
+    document.body.classList.add("presenter");
+    const t0 = Date.now();
+    setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); document.getElementById("clock").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }, 500);
+  }
+  addEventListener("resize", fit);
+  fit();
+  show(i, false);
+})();
+</script>
+</body>
+</html>

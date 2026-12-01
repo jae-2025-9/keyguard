@@ -1,0 +1,17 @@
+fold 0: top1 0.983 top5 0.994  (53s)
+fold 1: top1 1.000 top5 1.000  (105s)
+fold 2: top1 0.989 top5 1.000  (156s)
+fold 3: top1 0.994 top5 1.000  (208s)
+fold 4: top1 0.994 top5 0.994  (260s)
+{"train": "data/processed/zoom.npz", "device": "mps", "epochs": 120, "mode": "5-fold CV", "top1": 0.9922222137451172, "top5": 0.997777771949768, "seconds": 260.2}
+{"train": "data/processed/phone.npz", "device": "mps", "epochs": 120, "mode": "train→test", "test": "data/processed/zoom.npz", "top1": 0.06111111119389534, "top5": 0.20999999344348907, "seconds": 67.3}
+{"train": "data/processed/zoom.npz", "device": "mps", "epochs": 120, "mode": "train→test", "test": "data/processed/phone.npz", "top1": 0.07000000029802322, "top5": 0.31333333253860474, "seconds": 64.5}
+fold 0: top1 0.187 top5 0.547  (23s)
+fold 1: top1 0.250 top5 0.563  (45s)
+fold 2: top1 0.190 top5 0.493  (66s)
+{"train": "data/processed/phone_bgonly.npz", "device": "mps", "epochs": 60, "mode": "3-fold CV", "top1": 0.20888888835906982, "top5": 0.5344444513320923, "seconds": 66.1}
+fold 0: top1 0.213 top5 0.577  (23s)
+fold 1: top1 0.250 top5 0.613  (46s)
+fold 2: top1 0.230 top5 0.613  (68s)
+{"train": "data/processed/zoom_bgonly.npz", "device": "mps", "epochs": 60, "mode": "3-fold CV", "top1": 0.23111111422379813, "top5": 0.601111114025116, "seconds": 67.7}
+DONE

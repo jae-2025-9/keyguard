@@ -1,0 +1,14 @@
+numpy
+scipy
+librosa
+soundfile
+sounddevice
+pynput
+scikit-learn
+matplotlib
+torch
+torchaudio
+pystoi
+silero-vad
+webrtcvad-wheels
+deepfilternet

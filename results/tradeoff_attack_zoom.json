@@ -1,0 +1,73 @@
+{
+  "data": "data/processed/zoom.npz",
+  "chance": 0.027777777777777776,
+  "noise_level": 0.0001328306971117854,
+  "rows": [
+    {
+      "cond": "none",
+      "muted_ms": 0,
+      "naive_top1": 0.9866666793823242,
+      "adaptive_top1": 0.9866666793823242
+    },
+    {
+      "cond": "holes:20",
+      "muted_ms": 45,
+      "naive_top1": 0.4288888971010844,
+      "adaptive_top1": 0.9155555764834086
+    },
+    {
+      "cond": "holes:40",
+      "muted_ms": 85,
+      "naive_top1": 0.14444444080193838,
+      "adaptive_top1": 0.7755555510520935
+    },
+    {
+      "cond": "holes:60",
+      "muted_ms": 125,
+      "naive_top1": 0.08444444586833318,
+      "adaptive_top1": 0.5800000031789144
+    },
+    {
+      "cond": "holes:80",
+      "muted_ms": 161,
+      "naive_top1": 0.05777777979771296,
+      "adaptive_top1": 0.4311111072699229
+    },
+    {
+      "cond": "holes:100",
+      "muted_ms": 184,
+      "naive_top1": 0.0555555559694767,
+      "adaptive_top1": 0.40666667620340985
+    },
+    {
+      "cond": "holes:120",
+      "muted_ms": 204,
+      "naive_top1": 0.049999999503294625,
+      "adaptive_top1": 0.3555555542310079
+    },
+    {
+      "cond": "long:150",
+      "muted_ms": 155,
+      "naive_top1": 0.05000000074505806,
+      "adaptive_top1": 0.4611110985279083
+    },
+    {
+      "cond": "long:300",
+      "muted_ms": 305,
+      "naive_top1": 0.0366666658471028,
+      "adaptive_top1": 0.1922222226858139
+    },
+    {
+      "cond": "burst",
+      "muted_ms": 375,
+      "naive_top1": 0.026666666691501934,
+      "adaptive_top1": 0.031111111243565876
+    },
+    {
+      "cond": "deepfilter",
+      "muted_ms": 0,
+      "naive_top1": 0.011111110914498568,
+      "adaptive_top1": 0.8077777822812399
+    }
+  ]
+}

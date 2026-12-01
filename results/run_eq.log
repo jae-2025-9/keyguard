@@ -1,0 +1,8 @@
+fold 0: top1 0.983 top5 0.994  (54s)
+fold 1: top1 0.994 top5 1.000  (105s)
+fold 2: top1 0.983 top5 1.000  (197s)
+fold 3: top1 0.989 top5 1.000  (336s)
+fold 4: top1 0.972 top5 0.994  (485s)
+{"train": "data/processed/zoom_eq10.npz", "device": "mps", "epochs": 120, "mode": "5-fold CV", "top1": 0.9844444394111633, "top5": 0.997777771949768, "seconds": 485.2}
+./results/run_eq.sh: line 6: 56193 Terminated: 15          $P src/tradeoff_attack.py data/processed/zoom_eq10.npz --out results/tradeoff_attack_zoom_eq10.json
+DONE

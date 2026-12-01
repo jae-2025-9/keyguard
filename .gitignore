@@ -1,0 +1,7 @@
+data/
+.venv/
+results/*.pt
+__pycache__/
+*.pyc
+.DS_Store
+submit/

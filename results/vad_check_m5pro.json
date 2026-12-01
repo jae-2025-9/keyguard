@@ -1,0 +1,30 @@
+{
+  "n": 40,
+  "thr": 0.3,
+  "methods": {
+    "webrtc": {
+      "keys_only_mean_ratio": 0.9968131516048182,
+      "speech_mean_ratio": 0.9996794871794872,
+      "keys_only_correct": 0.0,
+      "speech_correct": 1.0
+    },
+    "webrtc_masked": {
+      "keys_only_mean_ratio": 0.9770725108225108,
+      "speech_mean_ratio": 1.0,
+      "keys_only_correct": 0.0,
+      "speech_correct": 1.0
+    },
+    "silero": {
+      "keys_only_mean_ratio": 0.0010714285714285715,
+      "speech_mean_ratio": 0.8303013992548344,
+      "keys_only_correct": 1.0,
+      "speech_correct": 1.0
+    },
+    "silero_masked": {
+      "keys_only_mean_ratio": 0.0,
+      "speech_mean_ratio": 0.83819715007215,
+      "keys_only_correct": 1.0,
+      "speech_correct": 0.975
+    }
+  }
+}

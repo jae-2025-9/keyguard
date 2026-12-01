@@ -1,0 +1,3 @@
+fold 0: top1 0.917 top5 0.994  (101s)
+fold 1: top1 0.922 top5 1.000  (242s)
+fold 2: top1 0.933 top5 0.994  (388s)

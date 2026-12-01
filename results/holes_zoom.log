@@ -1,0 +1,6 @@
+누름→뗌 봉우리 간격 중앙 95ms
+방어 없음: 0.987 (95s)
+two holes 40ms zero (지운 길이 합 85ms): naive 0.182  adaptive 0.771 (187s)
+two holes 60ms zero (지운 길이 합 125ms): naive 0.099  adaptive 0.622 (273s)
+two holes 80ms zero (지운 길이 합 165ms): naive 0.043  adaptive 0.490 (361s)
+two holes 60ms noise (지운 길이 합 125ms): naive 0.096  adaptive 0.549 (452s)

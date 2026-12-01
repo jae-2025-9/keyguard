@@ -1,0 +1,36 @@
+{
+  "data": "data/processed/zoom.npz",
+  "chance": 0.027777777777777776,
+  "rows": [
+    {
+      "cond": "none",
+      "muted_ms": 0,
+      "naive_top1": 0.9866666793823242,
+      "adaptive_top1": 0.9866666793823242
+    },
+    {
+      "cond": "two holes 40ms zero",
+      "muted_ms": 85,
+      "naive_top1": 0.18222222228844961,
+      "adaptive_top1": 0.7711111108462015
+    },
+    {
+      "cond": "two holes 60ms zero",
+      "muted_ms": 125,
+      "naive_top1": 0.09888888895511627,
+      "adaptive_top1": 0.6222222248713175
+    },
+    {
+      "cond": "two holes 80ms zero",
+      "muted_ms": 165,
+      "naive_top1": 0.04333333298563957,
+      "adaptive_top1": 0.48999998966852826
+    },
+    {
+      "cond": "two holes 60ms noise",
+      "muted_ms": 125,
+      "naive_top1": 0.09555555631717046,
+      "adaptive_top1": 0.5488888820012411
+    }
+  ]
+}
