@@ -61,19 +61,24 @@ def values():
         "FC_DFALL_ESTOI": est("df"), "FC_DFALL_DNS": f"{fs['df']['dnsmos']:.2f}", "FC_DFALL_PLC": f"{fs['df']['plcmos']:.2f}",
         "FC_DFALL_ATK": pct(fa["df"]["adaptive"]), "FC_HPSS_ESTOI": est("dfhpss"),
         "FC_DECOY_ESTOI": est("dfdecoy") if "dfdecoy" in fs else "—",
-        "FC8_README": (f" 말소리를 작게 해 키 소리가 잘 들리게 해도(키 소리 = 말소리 8배) 방어 없음 {pct(fc8['attack']['none']['adaptive'])}% → "
-                       f"걷어 내기 {pct(fc8['attack']['dfhole']['adaptive'])}%(잡음 채움 {pct(fc8['attack']['noise']['adaptive'])}%, "
-                       f"말 알아듣기 {fc8['speech']['noise']['estoi']:.2f} → {fc8['speech']['dfhole']['estoi']:.2f}).") if fc8 and "attack" in fc8 else "",
+        "FC8_NONE_ATK": pct(fc8["attack"]["none"]["adaptive"]) if fc8 and "attack" in fc8 else "—",
+        "FC8_NOISE_ATK": pct(fc8["attack"]["noise"]["adaptive"]) if fc8 and "attack" in fc8 else "—",
+        "FC8_DF_ATK": pct(fc8["attack"]["dfhole"]["adaptive"]) if fc8 and "attack" in fc8 else "—",
+        "FC8_NOISE_ESTOI": f"{fc8['speech']['noise']['estoi']:.2f}" if fc8 and "speech" in fc8 else "—",
+        "FC8_DF_ESTOI": f"{fc8['speech']['dfhole']['estoi']:.2f}" if fc8 and "speech" in fc8 else "—",
+        "FC8_README": (f" 발화 음량을 낮춘 최악 조건(타건 피크 = 발화 RMS의 8배)에서도 방어 없음 {pct(fc8['attack']['none']['adaptive'])}% → "
+                       f"선택적 DeepFilterNet {pct(fc8['attack']['dfhole']['adaptive'])}%(잡음 채움 {pct(fc8['attack']['noise']['adaptive'])}%, "
+                       f"ESTOI {fc8['speech']['noise']['estoi']:.2f} → {fc8['speech']['dfhole']['estoi']:.2f})를 기록했다.") if fc8 and "attack" in fc8 else "",
         "RH_DECOY": pct(rh["dfdecoy"], 0) if rh and "dfdecoy" in rh else "—",
         "DEC_SP_ADAPT": pct(j("e2e_m5pro_g2_decoys.json")["attack_speech"]["adaptive_guarded"]),
         "DEC_ESTOI": f"{j('e2e_m5pro_g2_decoys.json')['estoi_guarded']:.2f}",
         "STRESS_KEYS": str(st["keys"]) if st else "—", "STRESS_SPK": str(st.get("keys_while_speaking", "—")) if st else "—",
         "STRESS_DECOYS": str(st.get("decoys", "—")) if st else "—", "STRESS_XRUN": str(st["xruns"]) if st else "—",
-        "FC8_NOTE": (f" · 말소리를 작게(키 소리 8배) 해도 걷어 내면 {pct(fc8['attack']['dfhole']['adaptive'])}%"
-                     f"(잡음 {pct(fc8['attack']['noise']['adaptive'])}%, 방어 없음 {pct(fc8['attack']['none']['adaptive'])}%)") if fc8 and "attack" in fc8 else "",
+        "FC8_NOTE": (f" · 최악 음량 조건(타건 8×): 방어 없음 {pct(fc8['attack']['none']['adaptive'])}% → 선택적 제거 {pct(fc8['attack']['dfhole']['adaptive'])}%"
+                     f"(잡음 채움 {pct(fc8['attack']['noise']['adaptive'])}%)") if fc8 and "attack" in fc8 else "",
         "RH_NONE": pct(rh["none"], 0) if rh else "—", "RH_NOISE": pct(rh["noise"], 0) if rh else "—",
         "RH_DF": pct(rh["dfhole"], 0) if rh else "—",
-        "STRESS_SEC": f"{st['seconds']:.0f}" if st else "—", "STRESS_MISS": "0개" if st and st["df_miss"] == 0 else (f"{st['df_miss_ms']:.0f}ms 분량" if st else "—"),
+        "STRESS_SEC": f"{st['seconds']:.0f}" if st else "—", "STRESS_MISS": "0건" if st and st["df_miss"] == 0 else (f"{st['df_miss_ms']:.0f}ms" if st else "—"),
     }
     return {
         **fcv,

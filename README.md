@@ -1,181 +1,180 @@
 # KeyGuard
 
-화상회의로 새는 키보드 소리를 지우는 방어 프로그램과, 그 소리로 누른 키를 맞히는 공격 모델.
+화상회의 오디오 스트림으로 유출되는 키보드 타건음의 음향 부채널 공격을 재현하고, 운영체제(OS) 키 이벤트 동기화로 이를 실시간 차단하는 오디오 방어 시스템입니다.  
 제28회 컴퓨터소프트웨어학과 학술제(CODE ON STAGE) 출품작.
 
-![방어 맞바꿈 그래프](docs/tradeoff.png)
+![보안성-음성 품질 트레이드오프](docs/tradeoff.png)
 
-발표자료 `docs/index.html`(영상 포함 파일 하나) · 백업 PDF `docs/KeyGuard_발표.pdf` · 시연 영상 `docs/demo.mp4`
+- 발표자료 (단일 오프라인 HTML, 영상 내장): [`docs/index.html`](docs/index.html)
+- 백업 PDF: [`docs/KeyGuard_발표.pdf`](docs/KeyGuard_발표.pdf)
+- 시연 영상: [`docs/demo.mp4`](docs/demo.mp4)
 
-## 한 줄 요약
+## 핵심 요약
 
-- **공격**: 직접 녹음한 MacBook Pro(M5 Pro) 키보드 900타로 학습한 CNN이 소리만 듣고 키 36개 중 정답을 **92.2%** 맞힌다(상위 5개 후보 안 99.3%).
-- **방어**: 운영체제가 아는 키 누름·뗌 시각으로 그 구간 소리를 지워 가상 마이크로 넘긴다. 말이 없을 때는 방어를 아는 공격자도 **5.4%**(찍기 2.8%)까지 떨어진다.
-- **말하면서 칠 때**: 누름·뗌 80ms 구간 안에서만 신경망 잡음 제거로 키 소리를 걷어 내고 말은 남긴다. 공격 **2.8%**, 말 알아듣기는 그대로(ESTOI 0.84 → 0.78). 구멍을 잡음으로 채우던 첫 방식은 같은 조건에서 말 알아듣기가 0.28까지 떨어졌다.
-- **타이핑 리듬(선택)**: `--decoys`를 켜면 같은 키보드의 진짜 키 소리(말없이 칠 때 모아 둔 내 키 소리)를 가짜로 섞고 똑같이 걷어 내, 공격자가 진짜·가짜 키 자리를 **49%**(50% = 못 가림)로만 가려낸다. 대신 말 알아듣기가 0.78 → 0.72로 조금 줄어 기본값은 끈다.
+- **공격 재현**: 자체 녹음한 MacBook Pro (M5 Pro) 900타 데이터셋에서 Log-Mel 스펙트로그램 기반 CNN이 36개 키를 **92.2%** 정확도로 분류합니다 (Top-5 **99.3%**, 무작위 추측 2.8%).
+- **OS 이벤트 기반 방어**: 오디오에서 타건을 추정하지 않고 OS가 제공하는 Key-down / Key-up 타임스탬프로 해당 구간만 처리해 가상 마이크로 송출합니다. 비발화 구간에서 방어 출력을 재학습한 Adaptive 공격자 정확도를 **5.4%**까지 낮춥니다.
+- **발화 중 음성 보존**: 발화 중에는 Key-down / Key-up 80ms 창 안에서만 선택적으로 DeepFilterNet3를 적용해 타건음만 제거하고 음성은 보존합니다. End-to-End 평가 기준 Adaptive 공격 **2.8%**, 음성 명료도 ESTOI **0.84 → 0.78**를 유지합니다 (초기 잡음 채움 방식은 초당 4타 조건에서 ESTOI 0.28까지 하락).
+- **타이핑 리듬 은닉 (`--decoys`, 선택 옵션)**: 비발화 시 수집한 본인 타건음을 발화 중 가짜 키로 주입한 뒤 실제 키와 동일하게 제거합니다. 진위 판별 CNN 정확도를 **49%**(50% = 판별 불가)까지 낮추지만, ESTOI가 0.78 → 0.72로 소폭 감소하므로 기본값은 비활성화되어 있습니다.
 
-## 결과
+## 실험 결과
 
-모든 숫자는 `results/*.json`에서 `docs/build_docs.py`가 읽어 채운다.
+문서 내 모든 수치는 `results/*.json`에서 `docs/build_docs.py`가 자동으로 읽어 생성합니다.
 
-### 공격
+### 1. 음향 부채널 공격 재현
 
-| 조건 | 키 맞힘 |
-|---|---|
-| 직접 녹음 M5 Pro 900타, 키를 섞어 한 번에 녹음, 5겹 교차검증 | 92.2% |
-| 공개 데이터(Harrison 외 2023, 16인치 M1 Pro) 줌 녹음 / 폰 녹음 | 99.2% / 99.7% |
-| 녹음 경로만 바뀜: 폰 → 줌 / 줌 → 폰 | 6.1% / 7.0% |
-| 다른 맥북: 공개 데이터 → M5 Pro / M5 Pro → 공개 데이터 | 4.7% / 4.8% |
-| 찍어서 맞힘 | 2.8% |
+| 평가 조건 | Top-1 정확도 |
+|---|---:|
+| 자체 녹음 M5 Pro 900타 (단일 세션 무작위 녹음, 5-Fold CV) | **92.2%** |
+| 공개 데이터셋 (Harrison et al., 2023, M1 Pro) Zoom / Phone | 99.2% / 99.7% |
+| 동일 기기 · 녹음 경로 변경 (Phone → Zoom / Zoom → Phone) | 6.1% / 7.0% |
+| 이기종 모델 간 전이 (M1 Pro → M5 Pro / M5 Pro → M1 Pro) | 4.7% / 4.8% |
+| 무작위 추측 기준선 (1/36) | 2.8% |
 
-같은 기종·같은 녹음 경로면 거의 다 맞히고, 기기나 경로가 바뀌면 무너진다. 실제 공격자는 피해자와 같은 기종으로 학습해야 하는데, 맥북은 기종이 적어 이 조건을 맞추기 쉽다.
+동일 기종·동일 녹음 경로에서는 높은 정확도로 키 입력을 복원하지만, 기기나 오디오 경로가 달라지면 일반화 성능이 급감합니다. 다만 MacBook처럼 모델 SKU가 적은 환경에서는 공격자가 동일 기종으로 사전 학습셋을 구축하기 쉽습니다.
 
-**공개 데이터셋의 배경 누설.** 공개 데이터는 키마다 따로 녹음해서, 키 소리를 지우고 직전 배경 50ms만 남겨도 23%를 맞힌다. 모든 창에 배경의 10배 크기 잡음을 깔아(`src/equalize.py`) 배경만으로는 6.6%로 떨어뜨린 뒤에도 키 소리로 98.4%를 맞혔다. 직접 녹음은 36개 키를 섞어 한 번에 녹음해 배경만으로 5.0%다.
+**공개 데이터셋의 Session Leakage 진단.** Harrison 공개 데이터셋은 키별로 녹음 세션이 분리되어 있어, 타건음을 제외하고 직전 배경 소음 50ms만 입력해도 23%가 분류되는 누설이 존재했습니다. 모든 샘플에 배경의 10배 크기 균일 잡음을 추가해(`src/equalize.py`) 배경 단독 분류율을 6.6%로 평준화한 뒤에도 타건음 분류율은 98.4%로 유지되었습니다. 자체 M5 Pro 녹음은 36개 키를 무작위 순서로 단일 세션 녹음해 배경 단독 분류율을 5.0%로 억제했습니다.
 
-### 방어
+### 2. 기존 방어 vs. OS 이벤트 동기화
 
-키 이벤트(pynput)는 실제 소리보다 먼저 온다. 소리가 들리기 시작하는 곳(1ms 포락선이 배경에서 봉우리까지의 5%를 넘는 곳)과 비교하면 중앙 9.8ms 먼저다(이벤트 − 소리 시작 10–90%: -14.5~-4.7ms). 가장 늦게 온 이벤트도 소리보다 15.6ms 늦어, KeyGuard가 누름 30ms 앞부터 지우는 여유 안에 든다. 방어하는 쪽은 소리를 추측할 필요 없이 언제 눌렀는지 안다.
+실측 결과 `pynput` 키 이벤트는 실제 오디오 시작점(1ms 포락선이 배경 대비 피크의 5%를 넘는 지점)보다 중앙값 **9.8ms** 먼저 도착합니다 (10–90% 구간: -14.5~-4.7ms, 최악 지연 +15.6ms). KeyGuard는 Key-down 30ms 이전부터 보호 구간을 잡아 이벤트 지연을 완전히 흡수합니다.
 
-방어는 반드시 **방어를 아는 공격자**(지워진 소리로 다시 학습)로 잰다. 모르는 공격자는 쉽게 속는다.
+방어 성능은 반드시 방어 출력으로 재학습한 **Adaptive 공격자** 기준으로 평가해야 합니다.
 
-| 방어 (직접 녹음 M5 Pro, 3겹 교차검증·80에폭) | 모르는 공격자 | 아는 공격자 |
-|---|---|---|
-| 방어 없음 | 85.7% | 85.7% |
-| 누름 40ms만 지움 | 37.2% | 59.0% |
-| 신경망 잡음 제거(DeepFilterNet3) | 3.7% | 25.9% |
-| 누름·뗌 80ms씩 지움(말하는 중 모드, 말소리 없이 잰 최악) | 3.7% | 7.3% |
-| 타이핑 동안 통째로(말 없을 때 모드) | 2.8% | 2.8% |
+| 방어 기법 (M5 Pro, 3-Fold CV · 80 epochs) | Naive 공격자 | Adaptive 공격자 |
+|---|---:|---:|
+| 방어 없음 (Baseline) | 85.7% | 85.7% |
+| Key-down 40ms 마스킹 (Ducking 유사) | 37.2% | 59.0% |
+| DeepFilterNet3 전 구간 적용 | 3.7% | 25.9% |
+| Key-down / Key-up 각 80ms 마스킹 (비발화 최악 조건) | 3.7% | 7.3% |
+| 타건 버스트 전체 배경 치환 (비발화 모드) | **2.8%** | **2.8%** |
 
-신경망 잡음 제거는 말을 오히려 더 잘 들리게 하지만, 다시 학습한 공격자는 남은 흔적으로 키를 맞힌다. 누름·뗌 80ms씩 지우면 누르고 있는 시간(중앙 77ms)과 두 구멍이 겹쳐 키 소리를 거의 덮는다. 위 그래프는 지우는 양에 따른 공격 정확도와 말 알아듣기(ESTOI, 초당 4타로 몰아 친 구간)의 맞바꿈이다. 공개 데이터로 같은 실험을 하면 80ms 두 구멍 뒤에도 40% 넘게 남는 것처럼 보이는데, 배경 누설과 녹음에서 추정한 뗀 시각의 오차 탓이었다.
+신경망 노이즈 제거를 비발화 타건음에 단독 적용하면 Naive 공격은 막지만 Adaptive 공격자는 잔여 흔적으로 25.9%를 복원합니다. 반면 Key-down과 Key-up을 각각 80ms씩 마스킹하면 평균 키 유지 시간(77ms)과 겹쳐 타건음을 대부분 커버합니다.
 
-**두 모드.** 말이 없으면 타이핑하는 동안 통째로 배경 소리로 바꾸고, 말하는 중이면 누름·뗌 80ms 구간 안에서 키 소리만 걷어 낸다(아래). 모드는 Silero VAD로 고른다. 키 소리만 있을 때 "말 없음" 정답 100%, 말+키일 때 "말 있음" 정답 100%. webrtcvad는 키 소리를 말로 착각해 "말 없음" 정답이 0%였다.
+**이중 모드 및 VAD 선택.** 비발화 구간에서는 타건 버스트 전체를 배경 소음으로 치환하고, 발화 중에는 Key-down/up 80ms 창 안에서만 선택적으로 DeepFilterNet3를 적용합니다. 모드 전환에는 Silero VAD를 사용했습니다 (타건음 단독 비발화 판정 100%, 발화+타건 판정 100%). `webrtcvad`는 타건음을 음성으로 오인해 비발화 판정 0%를 기록해 배제했습니다.
 
-### 말이 끊기지 않게: 구멍을 무엇으로 채울까
+### 3. 발화 중 음성 보존: 마스킹 구간 복원 전략 비교
 
-구멍 자리(누름 −5~+80ms, 뗌 −15~+65ms)는 그대로 두고 채우는 것만 바꿨다(`src/fill_compare.py`). 말소리 40개에 키 10타를 초당 약 4타로 섞어(키 소리 = 말소리 2배) 타이핑 구간의 말 알아듣기(ESTOI), 통화 품질(DNSMOS), 조각 메우기 자연스러움(PLCMOS)을 쟀다. 공격은 키 900타를 하나씩 말소리 1.2초 가운데에 섞고 방어를 건 뒤 3겹으로 다시 학습한 공격자다.
+동일한 마스킹 구간(Key-down `-5~+80ms`, Key-up `-15~+65ms`)에 채우기 방식만 달리해 비교했습니다(`src/fill_compare.py`). 발화 40건에 키 10타(초당 약 4타, 타건 피크 = 발화 RMS의 2배)를 합성해 ESTOI·DNSMOS·PLCMOS를 측정했고, 공격 평가는 900타를 각각 1.2초 발화 중앙에 합성한 뒤 3-Fold Adaptive 재학습으로 수행했습니다.
 
-| 구멍 채우기 | ESTOI | DNSMOS | PLCMOS | 다시 학습한 공격자 |
-|---|---|---|---|---|
+| 복원 전략 | ESTOI | DNSMOS | PLCMOS | Adaptive 공격 |
+|---|---:|---:|---:|---:|
 | 방어 없음 | 0.71 | 1.90 | 2.97 | 25.6% |
-| 잡음으로 채움(첫 방식) | 0.28 | 1.75 | 2.50 | 6.1% |
-| 앞 말소리 이어 붙이기(PLC) | 0.30 | 1.92 | 2.48 | 3.2% |
-| **구멍 안만 신경망 잡음 제거(KeyGuard)** | **0.77** | **2.64** | **3.11** | **4.0%** |
-| 신경망 잡음 제거를 통째로(비교) | 0.83 | 3.09 | 4.26 | 2.7% |
+| 배경 잡음 채움 (초기 v1) | 0.28 | 1.75 | 2.50 | 6.1% |
+| 앞 음성 이어 붙이기 (PLC) | 0.30 | 1.92 | 2.48 | 3.2% |
+| **타건 구간 선택적 DeepFilterNet (KeyGuard)** | **0.77** | **2.64** | **3.11** | **4.0%** |
+| 전 구간 DeepFilterNet (비교군) | 0.83 | 3.09 | 4.26 | 2.7% |
 
-앞에서 신경망 잡음 제거는 다시 학습한 공격자에게 25.9%가 새었지만 그건 키 소리만 있을 때다. 말하는 중에는 말소리가 남은 흔적을 덮어 4.0%로, 잡음 채움(6.1%)과 같은 수준이다. 말소리를 작게 해 키 소리가 잘 들리게 해도(키 소리 = 말소리 8배) 방어 없음 59.4% → 걷어 내기 5.8%(잡음 채움 9.0%, 말 알아듣기 0.19 → 0.52). 앞 말소리를 이어 붙이는 방식(인터넷 전화의 조각 메우기)은 빠르게 칠 때 구간의 절반 가까이를 메워야 해서 거의 도움이 안 됐다. 구멍 안 신경망 위에 타격음 성분 걸러 내기(HPSS)를 더하면 오히려 말이 손해였다(`dfhpss`, ESTOI 0.55).
+비발화 조건에서는 DeepFilterNet3 잔여 흔적이 25.9%까지 복원되었지만, 발화 중에는 음성이 잔여 흔적을 마스킹해 Adaptive 공격률이 4.0%로 잡음 채움(6.1%)과 동등한 수준으로 떨어집니다. 발화 음량을 낮춘 최악 조건(타건 피크 = 발화 RMS의 8배)에서도 방어 없음 59.4% → 선택적 DeepFilterNet 5.8%(잡음 채움 9.0%, ESTOI 0.19 → 0.52)를 기록했다. VoIP 패킷 손실 은닉(PLC)은 빠른 연타 시 구간 절반 가까이를 메워야 해 음질 개선 효과가 없었고, HPSS(타격음 성분 분리) 추가는 오히려 음질을 손상시켰습니다(`dfhpss`, ESTOI 0.55).
 
-**타이핑 리듬.** 키를 어느 것인지 몰라도 언제 쳤는지가 드러나면 리듬(간격)이 샌다. 처리된 소리에서 키 친 자리 0.3초와 아무 자리 0.3초를 가려내는 CNN(`src/rhythm_check.py`): 방어 없음 100%, 잡음 채움 100%, 구멍 안 신경망 100%로 모두 드러난다(신경망을 통째로 걸어도 그대로였다). 그래서 리듬 숨기기(`--decoys`, 선택)를 넣었다. 말없이 칠 때 앞뒤로 다른 키가 없는 내 키 소리 조각을 실제 뗀 시각과 함께 모아 두고, 말하면서 칠 때 진짜 키 사이에 섞어 진짜와 같은 자리에 구멍을 낸다. 공격자가 진짜 키 자리와 가짜 키 자리를 가려내는 정확도는 **49%**(50% = 못 가림)다. 대가는 말 알아듣기다: 짧은 실험에서 0.77 → 0.74, 실제 녹음으로 끝에서 끝까지 0.78 → 0.72(말하는 중 공격은 2.8% → 2.5%). 그래서 기본값은 끈다.
+**타이핑 리듬 은닉 (`--decoys`).** 키 문자를 알 수 없더라도 타건 시점이 드러나면 리듬 정보가 유출됩니다. 처리된 오디오에서 타건 위치 0.3초와 임의 구간 0.3초를 구분하는 CNN(`src/rhythm_check.py`)은 방어 없음 100%, 잡음 채움 100%, 선택적 DeepFilterNet 100%로 모두 타건 시점을 탐지했습니다. `--decoys` 옵션을 켜면 비발화 구간에서 수집한 고립 타건음(실제 Key-up 시각 포함)을 발화 중 무작위 시점에 가짜 키로 삽입하고 실제 키와 동일하게 제거합니다. 이 경우 진위 판별 정확도는 **49%**(동전 던지기 수준)로 떨어지며, End-to-End 기준 발화 중 공격은 2.8% → 2.5%, ESTOI는 0.78 → 0.72가 됩니다.
 
-**실시간.** 신경망은 20ms 조각마다 앞 250ms·뒤 40ms를 붙여 별도 스레드에서 계산하고, 출력을 100ms 늦춰 조각이 나올 시간을 둔다. 제때 안 나온 자리는 잡음으로 채워 키 소리가 새지 않게 한다. 실제 장치(맥북 마이크 → BlackHole)에 가짜 키보드로 초당 5타를 치는 부하 시험(`src/live_stress.py`, 처음 8초 말 없음 → 그 뒤 말하는 중): 29초 129타(말하는 중 98타, 리듬 숨기기 켜고 가짜 키 98타)에서 늦은 조각 0개, 오디오 끊김 0번.
+**실시간 아키텍처 및 부하 테스트.** 워커 스레드가 20ms 청크에 전후 컨텍스트(앞 250ms, 뒤 40ms)를 붙여 DeepFilterNet을 비동기 실행하며, 100ms 출력 버퍼 내에서 완료되지 않은 구간은 잡음으로 폴백해 타건음 유출을 방지합니다. MacBook 마이크 → BlackHole 경로에 초당 5타를 주입한 부하 테스트(`src/live_stress.py`, 29초 · 129타 · 발화 중 98타 · Decoy 98타 활성)에서 Deadline miss **0건**, 버퍼 언더런(xrun) **0회**를 기록했습니다.
 
-### 실제 프로그램, 끝에서 끝까지
+### 4. End-to-End 파이프라인 평가
 
-직접 녹음한 17분·900타 녹음에 1분마다 번갈아 말소리(LibriSpeech)를 덮고 `src/guard.py`에 그대로 통과시켰다(키 이벤트 10ms 늦게 도착). 공격자는 방어를 알고 같은 조건의 녹음으로 다시 학습한다.
+자체 녹음한 17분·900타 연속 오디오에 1분 단위로 LibriSpeech 발화를 교차 합성하고, 이벤트 지연 +10ms 조건에서 `src/guard.py`를 그대로 통과시킨 뒤 Adaptive 공격자로 평가했습니다.
 
-- 말 없는 구간 키: 방어 없음 76.7% → KeyGuard **5.4%**
-- 말하는 구간 키(433타): 방어 없음 40.2% → KeyGuard **2.8%**
-- 모드 판정 정답 96.1%, 말 알아듣기(ESTOI, 1분 말소리 구간 전체, 약 1초에 1타) 0.84 → 0.78
+- **비발화 구간**: 방어 없음 76.7% → KeyGuard **5.4%**
+- **발화 중 구간 (433타)**: 방어 없음 40.2% → KeyGuard **2.8%**
+- **VAD 모드 판정 정확도**: **96.1%** · **ESTOI** (1분 발화 전체, 약 1타/초): 0.84 → **0.78**
 
-말소리 크기를 바꿔 봤다. 키 누름 봉우리가 말소리 평균의 2·4·8배일 때(말하는 구간 키, 방어 없음 → KeyGuard):
+타건 피크 대비 발화 RMS 비율을 달리한 민감도 평가 (발화 중 구간, 방어 없음 → KeyGuard):
 
-- 2배: 40.2% → 2.8%, ESTOI 0.84 → 0.78
-- 4배: 51.5% → 6.5%, ESTOI 0.74 → 0.64
-- 8배: 68.4% → 6.9%, ESTOI 0.60 → 0.51
+| 타건 / 발화 음량 비율 | Adaptive 공격 (전 → 후) | ESTOI (전 → 후) |
+|---|---:|---:|
+| 2× (일반 통화) | 40.2% → **2.8%** | 0.84 → 0.78 |
+| 4× (작은 목소리) | 51.5% → **6.5%** | 0.74 → 0.64 |
+| 8× (극단적 타건음) | 68.4% → **6.9%** | 0.60 → 0.51 |
 
-말소리가 작을수록 방어가 없을 때 공격은 세지지만 KeyGuard를 거치면 한 자릿수로 남는다. 말 없는 구간은 세 경우 모두 4.1~5.4%다. 이 결과는 최종 KeyGuard 기본값(말하는 중 구멍 안만 신경망으로 걷어 내기) 그대로다.
+세 조건 모두 비발화 구간은 4.1~5.4%, 발화 중 구간은 한 자릿수 공격률을 유지했습니다.
 
-### 실제 장치 시험
+### 5. 실기기 가상 마이크 검증 및 자동 보정
 
-맥북 내장 마이크 → KeyGuard → BlackHole로 실시간 시험을 두 번 했다(`src/live_test.py`, 화면 문장을 말없이 5개, 소리 내 읽으며 5개 친다).
+MacBook 내장 마이크 → KeyGuard → BlackHole 실시간 경로에서 두 차례 실기기 테스트를 수행했습니다(`src/live_test.py`, 비발화 5문장 + 발화 5문장 입력).
 
-- 1차(90초 292타, 말하면서 128타): 실제 소리가 키 이벤트보다 47ms 늦게 들어왔다(앞뒤로 다른 키가 없는 누름 기준). 오디오 장치가 알려 주는 지연과 실제가 달라서다. 그 탓에 말하는 중 누른 소리를 91.3%, 뗀 소리를 80.6%만 지웠다(12dB 넘게 줄면 지운 것으로 셈).
-- 그래서 KeyGuard가 말 없을 때 친 키 소리로 이 어긋남을 스스로 재게 했다. 1차 녹음을 다시 통과시키면 +39ms를 잡고 누른 소리 100.0%, 뗀 소리 100.0%를 지운다(`src/live_replay.py`).
-- 2차(82초 297타, 말하면서 133타, 자동 보정 켬, 말하는 중 구멍은 잡음 채움이던 때): 24타로 +39ms를 잡았고, 누른 소리 100.0%(말하는 중 100.0%), 뗀 소리 99.6%를 지웠다. 쓰는 중 오디오 끊김은 1번이었다(켠 직후 1초 안의 끊김은 따로 셈).
+- **1차 (보정 없음, 90초 292타 · 발화 중 128타)**: PortAudio 보고 지연과 실제 오디오 도달 시각 사이에 **47ms**의 오차가 발생해 발화 중 Key-down 91.3%, Key-up 80.6%만 제거됨 (판정 기준: ≥ 12dB 감쇠).
+- **자동 보정 구현 및 리플레이 검증**: 비발화 단독 타건음으로 장치 지연 오차를 자동 추정해 보정하도록 개선했습니다. 1차 녹음 리플레이(`src/live_replay.py`)에서 +39ms를 자동 추정해 Key-down 100.0%, Key-up 100.0%를 제거했습니다.
+- **2차 (자동 보정 활성, 82초 297타 · 발화 중 133타, 잡음 채움 시점 측정)**: 24타 만에 +39ms를 보정해 전체 Key-down **100.0%** (발화 중 **100.0%**), Key-up **99.6%**를 제거했습니다 (실행 중 xrun 1회).
 
-잰 보정 값은 마이크별로 `~/.keyguard.json`에 남아 다음 실행은 그 값으로 시작한다.
+추정된 보정값은 마이크 장치별로 `~/.keyguard.json`에 캐싱되어 다음 실행부터 즉시 적용됩니다.
 
-## KeyGuard 쓰기
+## 실행 방법
 
-마이크 → KeyGuard → 가상 마이크 → 회의 앱. 회의 앱의 마이크를 가상 장치로 고른다.
+`물리 마이크 → KeyGuard → 가상 마이크 → 화상회의 앱(가상 마이크 선택)` 구조로 동작합니다.
 
 ```bash
-# KeyGuard만 쓸 때 필요한 패키지: requirements-guard.txt (말하는 중 신경망 잡음 제거 DeepFilterNet3 포함)
-# 맥: BlackHole 2ch 설치 (brew install blackhole-2ch), 터미널에 마이크·입력 모니터링 권한
+# 실시간 KeyGuard 실행 의존성: requirements-guard.txt (DeepFilterNet3 포함)
+# macOS: BlackHole 2ch 설치 (brew install --cask blackhole-2ch), 터미널에 마이크·입력 모니터링 권한 부여
 .venv/bin/python src/guard.py live --out-device "BlackHole"
 
-# 윈도우: VB-CABLE 설치 (vb-audio.com/Cable)
+# Windows: VB-CABLE 설치 (vb-audio.com/Cable)
 .venv\Scripts\python src\guard.py live --out-device "CABLE Input"
 
-# 녹음 파일로 처리(record.py 녹음 + 키 기록)
-.venv/bin/python src/guard.py file 녹음.wav 녹음.keys.csv 결과.wav
+# 녹음 파일 오프라인 처리
+.venv/bin/python src/guard.py file input.wav input.keys.csv output.wav
 ```
 
-실제 장치 시험: `live_test.py`를 실행하고 화면에 나오는 문장 10개를 따라 친다(앞 5개는 말없이, 뒤 5개는 소리 내 읽으면서).
-KeyGuard를 켜서 마이크 원본과 내보낸 소리를 저장하고, 끝나면 키마다 누른·뗀 소리가 지워졌는지, 키 이벤트 시차, 소리 끊김을 판정한다.
+실기기 검증 도구(`live_test.py`)를 실행하면 화면에 제시되는 10개 문장(비발화 5개 + 발화 5개)을 입력하는 동안 원본·출력 오디오와 키 로그를 기록하고, 타건별 감쇠량·지연 오차·xrun을 자동 판정합니다.
 
 ```bash
 .venv/bin/python src/live_test.py
 ```
 
-옵션: `--mode auto|mute|holes|off`, `--talk-fill dfhole|noise`(말하는 중 구멍 채우기, 기본 dfhole), `--decoys`(리듬 숨기기), `--hole 80`(말하는 중 구멍 ms), `--hang 250`(마지막 키 뒤 더 지우는 ms), `--delay 60`(출력 지연 ms, dfhole이면 최소 100).
+주요 옵션: `--mode auto|mute|holes|off`, `--talk-fill dfhole|noise` (기본 `dfhole`), `--decoys` (리듬 은닉 활성화), `--hole 80`, `--hang 250`, `--delay 60` (`dfhole` 사용 시 최소 100ms).
 
-## 재현
+## 실험 재현 및 디렉터리 구성
 
 ```bash
 uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt
 
-# 공개 데이터
+# 1. 공개 데이터셋 전처리
 git clone https://github.com/JBFH-Dev/Keystroke-Datasets data/harrison
 .venv/bin/python -I src/segment.py data/harrison/MBPWavs data/processed/phone.npz --skip 0
 .venv/bin/python -I src/segment.py data/harrison/Zoom data/processed/zoom.npz
 
-# 직접 녹음 (윈도우·맥 공통, 누름·뗌 시각 기록)
-.venv/bin/python -I src/record.py data/mine/내맥 --reps 25
-.venv/bin/python -I src/segment_logged.py data/mine/내맥 data/processed/mine.npz
+# 2. 자체 키보드 녹음 (macOS / Windows 공통)
+.venv/bin/python -I src/record.py data/mine/my_mac --reps 25
+.venv/bin/python -I src/segment_logged.py data/mine/my_mac data/processed/mine.npz
 
-# 공격·방어 실험
-.venv/bin/python -I src/train.py data/processed/mine.npz                      # 교차검증
+# 3. 공격·방어 및 End-to-End 평가
+.venv/bin/python -I src/train.py data/processed/mine.npz
 .venv/bin/python -I src/tradeoff_attack.py data/processed/mine.npz --out results/tradeoff_attack_mine.json
 .venv/bin/python -I src/tradeoff_speech.py --keys data/processed/mine.npz --out results/tradeoff_speech_mine.json
-.venv/bin/python -I src/e2e_eval.py data/mine/내맥 --out results/e2e_mine.json
+.venv/bin/python -I src/e2e_eval.py data/mine/my_mac --out results/e2e_mine.json
 ```
 
-말소리 데이터: [LibriSpeech dev-clean-2](https://www.openslr.org/31/)를 `data/speech/`에 푼다.
+발화 합성 데이터: [LibriSpeech dev-clean-2](https://www.openslr.org/31/)를 `data/speech/`에 압축 해제합니다.
 
-| 파일 | 하는 일 |
+| 경로 | 역할 |
 |---|---|
-| `src/record.py` | 키 소리 수집(마이크 + 누름·뗌 시각) |
-| `src/segment.py`, `segment_logged.py` | 키 소리 창 자르기(공개 데이터 / 직접 녹음) |
-| `src/train.py` | 로그 멜 + CNN 학습·평가 |
-| `src/equalize.py` | 공개 데이터 배경 누설 제거 |
-| `src/defense_ops.py`, `defend*.py`, `tradeoff_*.py` | 방어 연산과 맞바꿈 실험 |
-| `src/vad_check.py`, `decoy_holes.py` | VAD 비교, 가짜 구멍 실험(잡음 채움 시절) |
-| `src/fill_compare.py`, `rhythm_check.py` | 말하는 중 구멍 채우기 비교(말소리 품질·공격), 타이핑 위치 노출과 가짜 키 |
-| `src/guard.py`, `live_test.py`, `live_check.py`, `live_replay.py`, `live_stress.py` | KeyGuard 프로그램(실시간·파일), 실제 장치 시험 안내·판정·보정 전후 비교·부하 시험 |
-| `src/e2e_eval.py` | 실제 녹음으로 끝에서 끝까지 검증 |
-| `src/lag_stats.py` | 키 이벤트와 실제 소리 시작의 시차 |
-| `src/demo_video.py` | 시연 영상 |
-| `src/plot_tradeoff.py` | 맞바꿈 그래프 |
-| `tests/` | KeyGuard 처리기·실시간 모드 연결 테스트(`.venv/bin/python -m pytest -q tests`) |
-| `docs/` | 발표자료(`index.html` 파일 하나, ←→로 넘김, N=발표자 노트 창, F=전체 화면), 백업 PDF, 시연 영상. `build_docs.py`가 결과 JSON으로 채운다 |
+| `src/record.py` | 크로스 플랫폼 타건음 수집기 (오디오 + Key-down/up 타임스탬프) |
+| `src/segment.py`, `segment_logged.py` | 공개셋 / 자체 녹음 키 윈도우 분할 |
+| `src/train.py` | Log-Mel 스펙트로그램 + CNN 학습 및 교차검증 |
+| `src/equalize.py` | 공개 데이터셋 배경 소음 평준화 (Session Leakage 제거) |
+| `src/defense_ops.py`, `defend*.py`, `tradeoff_*.py` | 방어 연산 및 보안성-음질 트레이드오프 실험 |
+| `src/vad_check.py`, `decoy_holes.py` | Silero vs. WebRTC VAD 비교, 초기 가짜 구멍 실험 |
+| `src/fill_compare.py`, `rhythm_check.py` | 발화 중 복원 전략 비교 (ESTOI/DNSMOS/PLCMOS/공격), 리듬 은닉 검증 |
+| `src/guard.py`, `live_*.py` | KeyGuard 실시간·오프라인 엔진 및 실기기 검증·리플레이·부하 테스트 |
+| `src/e2e_eval.py`, `lag_stats.py` | End-to-End 파이프라인 검증 및 OS 이벤트-오디오 시차 통계 |
+| `src/demo_video.py`, `plot_tradeoff.py` | 시연 영상 렌더링 및 트레이드오프 그래프 생성 |
+| `tests/` | 처리기·자동 보정·실시간 연결 단위 테스트 (`pytest -q tests`) |
+| `docs/` | 발표자료 템플릿·빌더(`build_docs.py`), 단일 HTML(`←→` 이동, `N` 발표자 노트, `F` 전체화면), 백업 PDF |
 
-## 고친 것과 다음 단계
+## 해결한 한계와 향후 과제
 
-처음에 한계로 적었던 것 중 셋을 고쳤다.
+**해결 완료:**
+- 발화 중 음성 단절 → 타건 구간 선택적 DeepFilterNet 도입 (초당 4타 ESTOI 0.28 → 0.77, End-to-End 0.84 → 0.78)
+- 타이핑 리듬 노출 → `--decoys` 실타건음 기반 Decoy 주입 (진위 판별률 49%, 선택 옵션)
+- 실기기 오디오 입력 지연 오차 (47ms) → 비발화 타건 기반 자동 보정 (Key-up 제거율 80.6% → 99.6%)
 
-- 말하면서 칠 때 말이 끊김 → 구멍 안만 키 소리 걷어 내기: 말 알아듣기 0.28 → 0.77(끝에서 끝까지 0.84 → 0.78)
-- 타이핑 리듬 노출 → 리듬 숨기기(선택, 내 키 소리로 만든 가짜 키): 진짜·가짜 구별 49%
-- 실제 장치의 지연 어긋남 47ms → 자동 보정: 뗀 소리 지움 80.6% → 99.6%
+**향후 과제:**
+- Windows 노트북 및 기계식 키보드 데이터셋으로 평가 범위 확장
+- 동일 가상 마이크 실시간 경로에서 Apple Voice Isolation 및 Zoom 내장 소음 억제와 1:1 직접 비교
+- 본 시스템은 화상회의 원격 오디오 수신자 공격을 대상으로 하며, 근접 물리 녹음(옆자리 스마트폰 등)은 범위 외입니다.
 
-다음 단계:
+## 참고 문헌 및 데이터
 
-- 윈도우 노트북·기계식 키보드로 녹음을 넓힌다(녹음 도구 `record.py`는 윈도우·맥 공통).
-- 같은 실시간 경로(가상 마이크)에서 애플 음성 분리·줌 소음 억제와 직접 비교한다. 지금은 DeepFilterNet3로 대신 쟀다.
-- 범위: 화상회의 상대가 녹음하는 공격. 옆자리에서 폰으로 녹음하는 공격은 다루지 않는다.
-
-## 데이터·참고
-
-- Harrison, Toreini, Mehrnezhad, "A Practical Deep Learning-Based Acoustic Side Channel Attack on Keyboards", 2023. 데이터: [JBFH-Dev/Keystroke-Datasets](https://github.com/JBFH-Dev/Keystroke-Datasets) (MIT)
+- Harrison, Toreini, Mehrnezhad, *"A Practical Deep Learning-Based Acoustic Side Channel Attack on Keyboards"*, IEEE EuroS&PW 2023. Dataset: [JBFH-Dev/Keystroke-Datasets](https://github.com/JBFH-Dev/Keystroke-Datasets) (MIT)
 - LibriSpeech (CC BY 4.0), Silero VAD, DeepFilterNet3
 
-녹음 원본·가공 데이터는 저장소에 넣지 않았다(`data/`는 gitignore).
+원본 녹음 및 전처리 데이터(`data/`)와 개인 음성이 포함된 실기기 로그(`results/live_*/`)는 저장소에서 제외했습니다.
