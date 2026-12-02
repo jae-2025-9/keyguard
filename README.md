@@ -99,6 +99,7 @@
 마이크 → KeyGuard → 가상 마이크 → 회의 앱. 회의 앱의 마이크를 가상 장치로 고른다.
 
 ```bash
+# KeyGuard만 쓸 때 필요한 패키지: requirements-guard.txt (말하는 중 신경망 잡음 제거 DeepFilterNet3 포함)
 # 맥: BlackHole 2ch 설치 (brew install blackhole-2ch), 터미널에 마이크·입력 모니터링 권한
 .venv/bin/python src/guard.py live --out-device "BlackHole"
 

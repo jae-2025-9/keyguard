@@ -5,3 +5,6 @@ soundfile
 pynput
 torch
 silero-vad
+deepfilternet
+torchaudio
+librosa
