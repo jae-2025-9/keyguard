@@ -42,14 +42,16 @@ def values():
                + e2e["mode_decision"]["silent_keys_judged_silent"] * (n_all - n_sp)) / n_all
     decoy = j("decoy_m5pro.json")["rows"]
     sp = rows("tradeoff_speech_m5pro.json")
-    lv = j("live_replay.json")
-    nc, ca = lv["nocal"], lv["cal"]
+    rp = j("live_replay.json")["cal"]                      # 1차 녹음을 보정 켜고 다시 처리
+    l1, l2 = j("live_test1.json"), j("live_test2.json")   # 실시간 1차(보정 없음), 2차(자동 보정)
     return {
-        "LIVE_LAG": f"{abs(nc['lag_ms_median']):.0f}", "LIVE_SEC": f"{lv['seconds']:.0f}",
-        "LIVE_KEYS": str(nc["keys_logged"]), "LIVE_SPK": str(ca["keys_while_speaking"]),
-        "LIVE_OFF": f"{ca['offset_ms']:.0f}", "LIVE_CALN": str(ca["cal_n"]),
-        "NOCAL_SPK": pct(nc["press_erased_speaking"]), "NOCAL_REL": pct(nc["release_erased"]),
-        "CAL_SPK": pct(ca["press_erased_speaking"]), "CAL_REL": pct(ca["release_erased"]), "CAL_PRESS": pct(ca["press_erased"]),
+        "LIVE_LAG": f"{abs(l1['lag_ms_median']):.0f}", "LIVE2_LAG": f"{abs(l2['lag_ms_median']):.0f}",
+        "LIVE1_SEC": f"{l1['seconds']:.0f}", "LIVE1_KEYS": str(l1["keys_logged"]), "LIVE1_SPK": str(l1["keys_while_speaking"]),
+        "LIVE2_SEC": f"{l2['seconds']:.0f}", "LIVE2_KEYS": str(l2["keys_logged"]), "LIVE2_SPK": str(l2["keys_while_speaking"]),
+        "LIVE_OFF": f"{l2['offset_ms']:.0f}", "LIVE_CALN": str(l2["cal_n"]), "LIVE2_XRUN": str(l2["xruns_running"]),
+        "NOCAL_SPK": pct(l1["press_erased_speaking"]), "NOCAL_REL": pct(l1["release_erased"]),
+        "CAL_SPK": pct(l2["press_erased_speaking"]), "CAL_REL": pct(l2["release_erased"]), "CAL_PRESS": pct(l2["press_erased"]),
+        "REPLAY_OFF": f"{rp['offset_ms']:.0f}", "REPLAY_PRESS": pct(rp["press_erased"]), "REPLAY_REL": pct(rp["release_erased"]),
         "AUTHOR": "이제원",
         "REPO": "jae-2025-9/keyguard",
         "M5_CV": pct(m5["top1"]), "M5_TOP5": pct(m5["top5"]),

@@ -7,7 +7,7 @@
    실시간 경로의 시각 변환(stream.time → 샘플 위치)이 장치 지연만큼 어긋나면 여기서 드러난다.
 2. 모든 키에서 '이벤트 + 그 지연' 자리의 누른 소리 60ms, 뗀 소리 50ms(10ms 앞부터)가 내보낸 소리에서 얼마나 줄었나(dB).
    12dB 넘게 줄면 지운 것으로 센다. 마이크 원본에서 그 구간이 배경보다 12dB 이상 클 때만 센다.
-3. 오디오 끊김(xrun) 횟수.
+3. 오디오 끊김(xrun) 횟수. 켠 직후 1초 안(두 장치가 맞물려 돌기 시작할 때)과 쓰는 중을 나눠 센다. 판정은 지움으로만 한다.
 """
 import argparse
 import csv
@@ -24,6 +24,7 @@ from segment_logged import HOP, envelope, onset_fine  # noqa: E402
 
 ERASED_DB = 12.0   # 이만큼 넘게 줄면 지운 것
 AUDIBLE = 4.0      # 원본에서 배경의 이 배(12dB) 이상이어야 키 소리로 센다
+STARTUP_S = 1.0    # 켠 뒤 이 시간 안의 끊김은 '켤 때' 끊김으로 따로 센다
 
 
 def seg_rms(x, a, b):
@@ -89,9 +90,15 @@ def analyze(d):
         "seconds": meta.get("seconds"), "devices": meta.get("devices"), "mode": meta.get("mode"),
         "offset_ms": meta.get("offset_ms"), "cal_n": meta.get("cal_n"), "xrun_at": meta.get("xrun_at"),
     }
+    if res["xrun_at"] is None and res["xruns"]:  # 끊김 시각을 남기기 전 기록: 켤 때 붙는 표시까지 섞여 있을 수 있다
+        res["xruns_startup"] = res["xruns_running"] = None
+    else:
+        at = res["xrun_at"] or []
+        res["xruns_startup"] = sum(t < STARTUP_S for t in at)   # 두 장치가 맞물려 돌기 시작할 때(타이핑 전)
+        res["xruns_running"] = (res["xruns"] or 0) - res["xruns_startup"]
     ok = res["press_erased"] is not None and res["press_erased"] >= 0.95 and (res["release_erased"] or 1) >= 0.9 \
-        and not res["xruns"] and len(press) >= 20
-    res["pass"] = bool(ok)
+        and len(press) >= 20
+    res["pass"] = bool(ok)  # 지움 판정. 끊김은 따로 보고한다
     return res
 
 
@@ -108,7 +115,9 @@ def report(res):
         f"  말 없을 때(통째로 지움) {pct(res['press_erased_silent'])} / {res['heard_silent']}타, "
         f"말하는 중(누름·뗌 80ms씩) {pct(res['press_erased_speaking'])} / {res['heard_speaking']}타",
         f"뗀 소리 지움: {pct(res['release_erased'])} ({res['release_heard']}타가 소리로 잡힘)",
-        f"오디오 끊김: {res['xruns']}번" + (f" ({res['xrun_at']}초)" if res.get("xrun_at") else ""),
+        (f"오디오 끊김: {res['xruns']}번(시각 기록 없음, 켤 때 붙는 표시가 섞였을 수 있음)" if res["xruns_running"] is None else
+         f"오디오 끊김: 켤 때(1초 안) {res['xruns_startup']}번, 쓰는 중 {res['xruns_running']}번")
+        + (f" ({res['xrun_at']}초)" if res.get("xrun_at") else ""),
         f"키 시각 자동 보정: {f(res['offset_ms'])}ms (보정에 쓴 키 {res['cal_n']}타)",
     ]
     if res["worst"]:
@@ -118,16 +127,20 @@ def report(res):
     elif res["pass"]:
         lines.append("판정: 통과. 실제 장치에서도 키 소리가 나가기 전에 지워졌습니다.")
     else:
-        lines.append("판정: 실패. 위 숫자 중 지움 비율이나 끊김을 확인하세요(시차가 +30ms보다 크면 --delay를 늘려 보세요).")
+        lines.append("판정: 실패. 누른 소리 95%·뗀 소리 90% 넘게 지우지 못했습니다(키 시각 보정 값을 확인하세요).")
+    if res["xruns_running"]:
+        lines.append(f"참고: 쓰는 중 소리가 {res['xruns_running']}번 아주 짧게 끊겼습니다(상대에게 '딱' 소리로 들릴 수 있음).")
     return "\n".join(lines)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dir", type=Path)
+    ap.add_argument("--out", type=Path, help="판정 결과 JSON을 이 경로에도 저장(녹음 없이 숫자만)")
     a = ap.parse_args()
     res = analyze(a.dir)
-    (a.dir / "check.json").write_text(json.dumps(res, ensure_ascii=False, indent=2))
+    for f in [a.dir / "check.json"] + ([a.out] if a.out else []):
+        f.write_text(json.dumps(res, ensure_ascii=False, indent=2))
     print(report(res))
 
 

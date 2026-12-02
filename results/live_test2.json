@@ -1,0 +1,67 @@
+{
+  "keys_logged": 297,
+  "keys_heard": 295,
+  "keys_too_quiet": 2,
+  "lag_keys": 35,
+  "lag_ms_median": -45.73958333332939,
+  "lag_ms_p10": -51.61666666666633,
+  "lag_ms_p90": -23.10000000000086,
+  "press_erased": 1.0,
+  "release_heard": 283,
+  "release_erased": 0.9964664310954063,
+  "press_erased_silent": 1.0,
+  "press_erased_speaking": 1.0,
+  "heard_silent": 163,
+  "heard_speaking": 132,
+  "press_drop_db_median": 26.995427661033915,
+  "worst": [
+    {
+      "key": "Key.backspace",
+      "t": 75.55345833333334,
+      "drop_db": 16.194884928250623,
+      "speaking": "1"
+    },
+    {
+      "key": "Key.enter",
+      "t": 38.55195833333333,
+      "drop_db": 16.82974200968909,
+      "speaking": "0"
+    },
+    {
+      "key": "Key.backspace",
+      "t": 15.395416666666666,
+      "drop_db": 17.0127359985294,
+      "speaking": "0"
+    },
+    {
+      "key": "'p'",
+      "t": 63.287645833333336,
+      "drop_db": 17.19581484155547,
+      "speaking": "0"
+    },
+    {
+      "key": "'p'",
+      "t": 26.980520833333333,
+      "drop_db": 17.655944002779734,
+      "speaking": "0"
+    }
+  ],
+  "xruns": 3,
+  "keys_while_speaking": 133,
+  "seconds": 82.26,
+  "devices": {
+    "in": "MacBook Pro 마이크",
+    "out": "BlackHole 2ch"
+  },
+  "mode": "auto",
+  "offset_ms": 39.1,
+  "cal_n": 24,
+  "xrun_at": [
+    0.26,
+    0.29,
+    31.24
+  ],
+  "xruns_startup": 2,
+  "xruns_running": 1,
+  "pass": true
+}

@@ -253,19 +253,19 @@ body.static .slide .bar i { transition: none; }
   <p class="note-line" style="margin-top:20px">방어를 알고 다시 학습한 공격자 · 찍기 2.8% · 말소리를 줄여도(키 소리 4배·8배) KeyGuard 뒤 5.8%·6.5%</p>
 </section>
 
-<section class="slide" data-part="4" data-notes="실제 장치로도 시험했습니다. 맥북 마이크에서 KeyGuard를 거쳐 가상 마이크로 보내면서 90초 동안 292타를 쳤습니다. 그런데 실제 소리가 키 이벤트보다 47밀리초 늦게 들어왔습니다. 오디오 장치가 알려 주는 지연 값이 실제와 달랐던 겁니다. 그 탓에 말하는 중 모드의 짧은 구멍이 소리 뒷부분을 놓쳐서, 뗀 소리를 80.6%만 지웠습니다. 그래서 말 없을 때 친 키 소리로 이 어긋남을 KeyGuard가 스스로 재서 맞추게 했습니다. 같은 녹음을 다시 통과시키니 45타 만에 39밀리초를 잡아냈고, 누른 소리와 뗀 소리를 모두 지웠습니다.">
+<section class="slide" data-part="4" data-notes="실제 장치로도 두 번 시험했습니다. 맥북 마이크에서 KeyGuard를 거쳐 가상 마이크로 보내면서, 한 번에 1분 반 정도 300타 가까이 쳤고 그중 절반 가까이는 말하면서 쳤습니다. 첫 시험에서 실제 소리가 키 이벤트보다 47밀리초 늦게 들어온다는 걸 발견했습니다. 오디오 장치가 알려 주는 지연 값이 실제와 달랐던 겁니다. 그 탓에 말하는 중 모드의 짧은 구멍이 소리 뒷부분을 놓쳐서, 뗀 소리를 80.6%만 지웠습니다. 그래서 말 없을 때 친 키 소리로 KeyGuard가 이 어긋남을 스스로 재서 맞추게 했습니다. 두 번째 시험에서는 24타 만에 39밀리초를 잡아냈고, 누른 소리는 말하는 중까지 100.0%, 뗀 소리는 99.6%를 지웠습니다.">
   <div class="kicker">4 결론 · 실제 장치 시험</div>
   <h2>실제 장치의 47ms 어긋남을 스스로 맞춘다</h2>
   <div class="row">
     <div class="col stat" style="flex:.8"><div class="n warn">47ms</div><div class="l">맥북 내장 마이크: 실제 소리가<br>키 이벤트보다 늦게 들어옴<br>(장치가 알려 준 지연과 차이)</div></div>
     <div class="col">
-      <div class="barlabel"><span>뗀 소리 지움 · 보정 없음</span><span>80.6%</span></div><div class="bar"><i class="warn" style="--w:80.6%"></i></div>
-      <div class="barlabel"><span>뗀 소리 지움 · 자동 보정</span><span>100.0%</span></div><div class="bar"><i style="--w:100.0%"></i></div>
-      <div class="barlabel"><span>말하는 중 누른 소리 · 보정 없음</span><span>91.3%</span></div><div class="bar"><i class="warn" style="--w:91.3%"></i></div>
-      <div class="barlabel"><span>말하는 중 누른 소리 · 자동 보정</span><span>100.0%</span></div><div class="bar"><i style="--w:100.0%"></i></div>
+      <div class="barlabel"><span>뗀 소리 지움 · 1차 보정 없음</span><span>80.6%</span></div><div class="bar"><i class="warn" style="--w:80.6%"></i></div>
+      <div class="barlabel"><span>뗀 소리 지움 · 2차 자동 보정</span><span>99.6%</span></div><div class="bar"><i style="--w:99.6%"></i></div>
+      <div class="barlabel"><span>말하는 중 누른 소리 · 1차 보정 없음</span><span>91.3%</span></div><div class="bar"><i class="warn" style="--w:91.3%"></i></div>
+      <div class="barlabel"><span>말하는 중 누른 소리 · 2차 자동 보정</span><span>100.0%</span></div><div class="bar"><i style="--w:100.0%"></i></div>
     </div>
   </div>
-  <p class="note-line" style="margin-top:20px">맥북 마이크 → KeyGuard → BlackHole · 90초 292타(말하면서 128타) · 보정은 말 없을 때 친 45타로 +39ms · 같은 녹음을 보정 켜고 다시 처리 · 지움 = 12dB 넘게 줄어듦</p>
+  <p class="note-line" style="margin-top:20px">맥북 마이크 → KeyGuard → BlackHole 실시간 · 1차 90초 292타, 2차 82초 297타(말하면서 133타) · 보정은 말 없을 때 친 24타로 +39ms · 지움 = 12dB 넘게 줄어듦</p>
 </section>
 
 <section class="slide" data-part="4" data-notes="시연 영상입니다. 학습에 쓰지 않은 녹음으로 korea2026을 치는 소리를 만들고, 공격 모델이 소리만 듣고 맞힙니다. KeyGuard를 켜면 같은 입력을 거의 맞히지 못합니다.">

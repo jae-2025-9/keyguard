@@ -62,7 +62,12 @@ class SpeechDetector:
         import torch
         from silero_vad import load_silero_vad
         self.torch = torch
+        torch.set_num_threads(1)  # 작은 모델이라 한 스레드면 충분, 여러 스레드가 오디오 콜백과 CPU를 다투지 않게
         self.model = load_silero_vad()
+        with torch.no_grad():  # 첫 계산이 느려 실시간 시작 직후 소리가 끊기지 않게 미리 한 번 돌린다
+            for _ in range(3):
+                self.model(torch.zeros(512), 16000)
+        self.model.reset_states()
         self.sr = sr
         self.buf = np.zeros(0, np.float32)
         self.pos = 0                # 지금까지 판정한 입력 샘플 수(원래 표본화율)
@@ -80,7 +85,8 @@ class SpeechDetector:
             y = chunk if self.sr == 16000 else resample_poly(chunk, 16000 // g, self.sr // g)[:512]
             if len(y) < 512:
                 y = np.pad(y, (0, 512 - len(y)))
-            p = self.model(self.torch.from_numpy(y.astype(np.float32)), 16000).item()
+            with self.torch.no_grad():
+                p = self.model(self.torch.from_numpy(y.astype(np.float32)), 16000).item()
             self.pos += n_in
             if p > 0.5:
                 self.last_speech = self.pos

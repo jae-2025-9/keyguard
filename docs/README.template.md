@@ -67,7 +67,13 @@
 
 ### 실제 장치 시험
 
-맥북 내장 마이크 → KeyGuard → BlackHole로 {{LIVE_SEC}}초 동안 {{LIVE_KEYS}}타를 쳤다(말하면서 {{LIVE_SPK}}타, `src/live_test.py`). 실제 소리가 키 이벤트보다 {{LIVE_LAG}}ms 늦게 들어왔다(앞뒤로 다른 키가 없는 누름 기준). 오디오 장치가 알려 주는 지연과 실제가 달라서다. 보정 없이는 말하는 중 누른 소리를 {{NOCAL_SPK}}%, 뗀 소리를 {{NOCAL_REL}}%만 지웠다(12dB 넘게 줄면 지운 것으로 셈). 그래서 KeyGuard가 말 없을 때 친 키 소리로 이 어긋남을 스스로 재게 했다. 같은 녹음을 다시 통과시키니 {{LIVE_CALN}}타로 +{{LIVE_OFF}}ms를 잡았고, 누른 소리 {{CAL_PRESS}}%, 뗀 소리 {{CAL_REL}}%를 지웠다(`src/live_replay.py`). 잰 값은 마이크별로 `~/.keyguard.json`에 남아 다음 실행은 그 값으로 시작한다.
+맥북 내장 마이크 → KeyGuard → BlackHole로 실시간 시험을 두 번 했다(`src/live_test.py`, 화면 문장을 말없이 5개, 소리 내 읽으며 5개 친다).
+
+- 1차({{LIVE1_SEC}}초 {{LIVE1_KEYS}}타, 말하면서 {{LIVE1_SPK}}타): 실제 소리가 키 이벤트보다 {{LIVE_LAG}}ms 늦게 들어왔다(앞뒤로 다른 키가 없는 누름 기준). 오디오 장치가 알려 주는 지연과 실제가 달라서다. 그 탓에 말하는 중 누른 소리를 {{NOCAL_SPK}}%, 뗀 소리를 {{NOCAL_REL}}%만 지웠다(12dB 넘게 줄면 지운 것으로 셈).
+- 그래서 KeyGuard가 말 없을 때 친 키 소리로 이 어긋남을 스스로 재게 했다. 1차 녹음을 다시 통과시키면 +{{REPLAY_OFF}}ms를 잡고 누른 소리 {{REPLAY_PRESS}}%, 뗀 소리 {{REPLAY_REL}}%를 지운다(`src/live_replay.py`).
+- 2차({{LIVE2_SEC}}초 {{LIVE2_KEYS}}타, 말하면서 {{LIVE2_SPK}}타, 자동 보정 켬): {{LIVE_CALN}}타로 +{{LIVE_OFF}}ms를 잡았고, 누른 소리 {{CAL_PRESS}}%(말하는 중 {{CAL_SPK}}%), 뗀 소리 {{CAL_REL}}%를 지웠다. 쓰는 중 오디오 끊김은 {{LIVE2_XRUN}}번이었다(켠 직후 1초 안의 끊김은 따로 셈).
+
+잰 보정 값은 마이크별로 `~/.keyguard.json`에 남아 다음 실행은 그 값으로 시작한다.
 
 ## KeyGuard 쓰기
 
