@@ -308,6 +308,11 @@ body.static .slide .bar i { transition: none; }
 <script>
 (() => {
   const slides = [...document.querySelectorAll(".slide")];
+  // 파일 안에 넣은 영상(data: 주소)을 blob 주소로 바꿔 연다: 사파리는 data: 주소 영상을 못 여는 경우가 있다
+  document.querySelectorAll("video").forEach(v => {
+    const src = v.getAttribute("src") || "";
+    if (src.startsWith("data:")) fetch(src).then(r => r.blob()).then(b => { v.src = URL.createObjectURL(b); }).catch(() => {});
+  });
   const deck = document.getElementById("deck");
   const ch = "BroadcastChannel" in window ? new BroadcastChannel("keyguard-deck") : null;
   const presenter = location.search.includes("presenter");
