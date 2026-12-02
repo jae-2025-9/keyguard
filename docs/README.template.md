@@ -80,12 +80,11 @@
 .venv/bin/python src/guard.py file 녹음.wav 녹음.keys.csv 결과.wav
 ```
 
-실제 장치 시험: `--save`를 붙여 1~2분 치고(말 없이 한 번, 말하면서 한 번) Ctrl+C로 끝낸 뒤 판정한다.
-마이크 원본과 내보낸 소리를 키마다 비교해 누른·뗀 소리가 지워졌는지, 키 이벤트 시차, 소리 끊김을 센다.
+실제 장치 시험: `live_test.py`를 실행하고 화면에 나오는 문장 10개를 따라 친다(앞 5개는 말없이, 뒤 5개는 소리 내 읽으면서).
+KeyGuard를 켜서 마이크 원본과 내보낸 소리를 저장하고, 끝나면 키마다 누른·뗀 소리가 지워졌는지, 키 이벤트 시차, 소리 끊김을 판정한다.
 
 ```bash
-.venv/bin/python src/guard.py live --out-device "BlackHole" --save results/live1
-.venv/bin/python src/live_check.py results/live1
+.venv/bin/python src/live_test.py
 ```
 
 옵션: `--mode auto|mute|holes|off`, `--hole 80`(말하는 중 구멍 ms), `--hang 250`(마지막 키 뒤 더 지우는 ms), `--delay 60`(출력 지연 ms).
@@ -121,7 +120,7 @@ git clone https://github.com/JBFH-Dev/Keystroke-Datasets data/harrison
 | `src/equalize.py` | 공개 데이터 배경 누설 제거 |
 | `src/defense_ops.py`, `defend*.py`, `tradeoff_*.py` | 방어 연산과 맞바꿈 실험 |
 | `src/vad_check.py`, `decoy_holes.py` | VAD 비교, 가짜 구멍 실험 |
-| `src/guard.py`, `live_check.py` | KeyGuard 프로그램(실시간·파일), 실제 장치 시험 판정 |
+| `src/guard.py`, `live_test.py`, `live_check.py` | KeyGuard 프로그램(실시간·파일), 실제 장치 시험 안내·판정 |
 | `src/e2e_eval.py` | 실제 녹음으로 끝에서 끝까지 검증 |
 | `src/lag_stats.py` | 키 이벤트와 실제 소리 시작의 시차 |
 | `src/demo_video.py` | 시연 영상 |
