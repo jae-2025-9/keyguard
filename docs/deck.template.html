@@ -274,6 +274,8 @@ h2 { font-size: 46px; line-height: 1.18; letter-spacing: -.03em; font-weight: 80
 .led-row > div > b { display: block; font-size: 22px; font-weight: 800; margin-bottom: 8px; }
 .led-row p { font-size: 18px; line-height: 1.55; color: var(--ink-2); }
 .led-row p strong { color: var(--ink); font-weight: 700; }
+code { font-family: var(--mono); }
+.led-row > div > b code { font-size: .86em; font-weight: 700; letter-spacing: 0; }
 .led-next { border-left: 1px solid var(--rule); padding-left: 40px; border-top: 2px solid var(--ink); padding-top: 24px; display: flex; flex-direction: column; }
 .led-next h3 { font-size: 24px; font-weight: 800; margin-bottom: 22px; }
 .ln-item { padding: 18px 0; border-top: 1px solid var(--rule); }
@@ -572,15 +574,17 @@ body.static .slide { transition: none; }
       <line x1="212" y1="92" x2="292" y2="92" stroke="#f4f2ed" stroke-width="1.5"/>
       <polygon points="298,92 286,86 286,98" fill="#f4f2ed"/>
 
-      <rect x="300" y="10" width="530" height="164" fill="#161b29" stroke="#5e8bff" stroke-width="2"/>
-      <text x="328" y="48" fill="#5e8bff" font-family="SF Mono, Menlo, monospace" font-size="14" font-weight="700">KEYGUARD ENGINE · REAL-TIME</text>
-      <line x1="328" y1="64" x2="802" y2="64" stroke="rgba(94,139,255,0.28)" stroke-width="1"/>
-      <text x="328" y="100" fill="#f4f2ed" font-size="18" font-weight="700">01 OS Key Hook</text>
-      <text x="328" y="124" fill="#928f87" font-size="14.5">pynput Key-down/up</text>
-      <text x="580" y="100" fill="#f4f2ed" font-size="18" font-weight="700">02 Silero VAD</text>
-      <text x="580" y="124" fill="#928f87" font-size="14.5">발화·비발화 자동 판정</text>
-      <text x="328" y="156" fill="#f4f2ed" font-size="18" font-weight="700">03 Auto-Calibration</text>
-      <text x="580" y="156" fill="#f4f2ed" font-size="18" font-weight="700">04 Selective DFNet</text>
+      <rect x="300" y="6" width="530" height="186" fill="#161b29" stroke="#5e8bff" stroke-width="2"/>
+      <text x="328" y="40" fill="#5e8bff" font-family="SF Mono, Menlo, monospace" font-size="14" font-weight="700">KEYGUARD ENGINE · REAL-TIME</text>
+      <line x1="328" y1="54" x2="802" y2="54" stroke="rgba(94,139,255,0.28)" stroke-width="1"/>
+      <text x="328" y="86" fill="#f4f2ed" font-size="18" font-weight="700">01 OS Key Hook</text>
+      <text x="328" y="108" fill="#928f87" font-size="14.5">pynput Key-down/up</text>
+      <text x="580" y="86" fill="#f4f2ed" font-size="18" font-weight="700">02 Silero VAD</text>
+      <text x="580" y="108" fill="#928f87" font-size="14.5">발화·비발화 자동 판정</text>
+      <text x="328" y="148" fill="#f4f2ed" font-size="18" font-weight="700">03 Auto-Calibration</text>
+      <text x="328" y="170" fill="#928f87" font-size="14.5">기기별 지연 오프셋 자동 추정</text>
+      <text x="580" y="148" fill="#f4f2ed" font-size="18" font-weight="700">04 Selective DFNet</text>
+      <text x="580" y="170" fill="#928f87" font-size="14.5">발화 중 타건 구간만 제거</text>
 
       <line x1="830" y1="92" x2="910" y2="92" stroke="#f4f2ed" stroke-width="1.5"/>
       <polygon points="916,92 904,86 904,98" fill="#f4f2ed"/>
@@ -602,15 +606,15 @@ body.static .slide { transition: none; }
       <!-- Protection window: -30ms to +80ms -->
       <rect x="180" y="252" width="760" height="32" fill="rgba(94,139,255,0.2)" stroke="#5e8bff" stroke-width="1.5"/>
       <text x="186" y="304" fill="#5e8bff" font-family="SF Mono, Menlo, monospace" font-size="14">-30ms 보호 시작</text>
-      <line x1="360" y1="244" x2="360" y2="292" stroke="#f4f2ed" stroke-width="2.5"/>
-      <text x="360" y="236" fill="#f4f2ed" font-family="SF Mono, Menlo, monospace" font-size="14" font-weight="700" text-anchor="middle">OS 이벤트 (-{{LAG_ABS}}ms)</text>
-      <line x1="450" y1="244" x2="450" y2="292" stroke="#e03e2d" stroke-width="2.5"/>
-      <text x="458" y="304" fill="#e03e2d" font-family="SF Mono, Menlo, monospace" font-size="14" font-weight="700">0ms 실제 타건음 시작</text>
-      <line x1="590" y1="252" x2="590" y2="284" stroke="#928f87" stroke-width="1.5" stroke-dasharray="3 3"/>
-      <text x="598" y="236" fill="#928f87" font-family="SF Mono, Menlo, monospace" font-size="13.5">최악 이벤트 지연 (+{{LAGMAX}}ms)</text>
+      <line x1="{{X_LAG}}" y1="244" x2="{{X_LAG}}" y2="292" stroke="#f4f2ed" stroke-width="2.5"/>
+      <text x="{{X_LAG}}" y="236" fill="#f4f2ed" font-family="SF Mono, Menlo, monospace" font-size="14" font-weight="700" text-anchor="middle">OS 이벤트 (-{{LAG_ABS}}ms)</text>
+      <line x1="{{X_ZERO}}" y1="244" x2="{{X_ZERO}}" y2="292" stroke="#e03e2d" stroke-width="2.5"/>
+      <text x="{{X_ZERO}}" dx="8" y="304" fill="#e03e2d" font-family="SF Mono, Menlo, monospace" font-size="14" font-weight="700">0ms 실제 타건음 시작</text>
+      <line x1="{{X_LAGMAX}}" y1="252" x2="{{X_LAGMAX}}" y2="284" stroke="#928f87" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <text x="{{X_LAGMAX}}" dx="16" y="236" fill="#928f87" font-family="SF Mono, Menlo, monospace" font-size="13.5">최악 이벤트 지연 (+{{LAGMAX}}ms)</text>
       <text x="932" y="304" fill="#5e8bff" font-family="SF Mono, Menlo, monospace" font-size="14" text-anchor="end">+80ms 보호 종료</text>
-      <line x1="1260" y1="248" x2="1260" y2="288" stroke="#f4f2ed" stroke-width="1.5" stroke-dasharray="4 3"/>
-      <text x="1250" y="236" fill="#f4f2ed" font-family="SF Mono, Menlo, monospace" font-size="14" text-anchor="end">100ms 실시간 출력 버퍼</text>
+      <line x1="{{X_BUF}}" y1="248" x2="{{X_BUF}}" y2="288" stroke="#f4f2ed" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <text x="{{X_BUF}}" dx="12" y="236" fill="#f4f2ed" font-family="SF Mono, Menlo, monospace" font-size="14">+100ms 실시간 출력 버퍼</text>
     </svg>
     <div class="sch-metrics">
       <div><div class="v">-{{LAG_ABS}}ms</div><div class="l">OS 이벤트 선행 (중앙값)</div><div class="s">1ms 포락선 5% 기준 · 10–90% 구간 {{LAG10}}~{{LAG90}}ms</div></div>
@@ -775,7 +779,7 @@ body.static .slide { transition: none; }
     <div>
       <div class="k">03 · LIVE STRESS TEST</div>
       <div class="v">Miss {{STRESS_MISS}} · xrun {{STRESS_XRUN}}회</div>
-      <p>MacBook → BlackHole 초당 5타 부하({{STRESS_SEC}}초 · {{STRESS_KEYS}}타 · Decoy 활성 최중량 조건)에서 지연 초과 및 끊김 전무.</p>
+      <p>MacBook → BlackHole 초당 {{STRESS_RATE}}타 부하({{STRESS_SEC}}초 · {{STRESS_KEYS}}타 · Decoy 활성 최중량 조건)에서 지연 초과 및 끊김 전무.</p>
     </div>
   </div>
 </section>
@@ -890,7 +894,7 @@ body.static .slide { transition: none; }
     <div class="led-rows">
       <div class="led-row">
         <span class="n">01</span>
-        <div><b>발화 중 음성 단절 → 선택적 DeepFilterNet</b><p>잡음 마스킹을 타건 구간 한정 신경망 노이즈 제거로 교체해 초당 4타 발화 ESTOI를 <strong>{{FC_NOISE_ESTOI}} → {{FC_DF_ESTOI}}</strong>, End-to-End <strong>{{E2E_ESTOI_MIX}} → {{E2E_ESTOI_G}}</strong>로 회복.</p></div>
+        <div><b>발화 중 음성 단절 → 선택적 DeepFilterNet</b><p>잡음 마스킹을 타건 구간 한정 신경망 노이즈 제거로 교체해 초당 4타 발화 ESTOI를 <strong>{{FC_NOISE_ESTOI}} → {{FC_DF_ESTOI}}</strong>, <span style="white-space:nowrap">End-to-End에서도</span> <strong>{{E2E_ESTOI_MIX}} → {{E2E_ESTOI_G}}</strong>로 유지.</p></div>
       </div>
       <div class="led-row">
         <span class="n">02</span>
@@ -960,7 +964,7 @@ body.static .slide { transition: none; }
   const ch = "BroadcastChannel" in window ? new BroadcastChannel("keyguard-deck") : null;
   const presenter = location.search.includes("presenter");
   const still = location.search.includes("static") || matchMedia("print").matches;
-  if (still) document.body.classList.add("static");
+  if (still) { document.body.classList.add("static"); document.querySelectorAll("video").forEach(v => v.removeAttribute("controls")); }
   let i = Math.max(0, Math.min(slides.length - 1, parseInt(location.hash.slice(1) || "1", 10) - 1));
   const title = s => (s.querySelector("h1,h2")?.textContent || s.querySelector(".sec")?.textContent || "").trim();
   const PARTS = ["문제 정의", "기존 연구", "시스템 설계", "평가 및 결론"];

@@ -78,7 +78,7 @@ def values():
                      f"(잡음 채움 {pct(fc8['attack']['noise']['adaptive'])}%)") if fc8 and "attack" in fc8 else "",
         "RH_NONE": pct(rh["none"], 0) if rh else "—", "RH_NOISE": pct(rh["noise"], 0) if rh else "—",
         "RH_DF": pct(rh["dfhole"], 0) if rh else "—",
-        "STRESS_SEC": f"{st['seconds']:.0f}" if st else "—", "STRESS_MISS": "0건" if st and st["df_miss"] == 0 else (f"{st['df_miss_ms']:.0f}ms" if st else "—"),
+        "STRESS_SEC": f"{st['seconds']:.0f}" if st else "—", "STRESS_RATE": f"{st['keys'] / st['seconds']:.1f}" if st else "—", "STRESS_MISS": "0건" if st and st["df_miss"] == 0 else (f"{st['df_miss_ms']:.0f}ms" if st else "—"),
     }
     return {
         **fcv,
@@ -104,6 +104,8 @@ def values():
         "M5_BG": pct(j("m5pro_bgonly_cv.json")["top1"]),
         "LAG": f"{lag['lag_ms_median']:.1f}", "LAG10": f"{lag['lag_ms_p10']:.1f}", "LAG90": f"{lag['lag_ms_p90']:.1f}",
         "LAG_ABS": f"{abs(lag['lag_ms_median']):.1f}", "LAGMAX": f"{lag['lag_ms_max']:.1f}",
+        # 8장 타이밍 눈금: 보호 창(-30~+80ms)이 x 180~940을 차지하므로 ms 값을 그 비율대로 놓는다
+        **{k: f"{180 + (ms + 30) * 760 / 110:.1f}" for k, ms in [("X_LAG", lag["lag_ms_median"]), ("X_ZERO", 0), ("X_LAGMAX", lag["lag_ms_max"]), ("X_BUF", 100)]},
         "HOLD": f"{lag['hold_ms_median']:.0f}",
         "H40_NAIVE": pct(l40["naive_top1"]), "H40_ADAPT": pct(l40["adaptive_top1"]),
         "DF_NAIVE": pct(atk["deepfilter"]["naive_top1"]), "DF_ADAPT": pct(atk["deepfilter"]["adaptive_top1"]),
