@@ -89,7 +89,7 @@ def values():
         "NOCAL_SPK": pct(l1["press_erased_speaking"]), "NOCAL_REL": pct(l1["release_erased"]),
         "CAL_SPK": pct(l2["press_erased_speaking"]), "CAL_REL": pct(l2["release_erased"]), "CAL_PRESS": pct(l2["press_erased"]),
         "REPLAY_OFF": f"{rp['offset_ms']:.0f}", "REPLAY_PRESS": pct(rp["press_erased"]), "REPLAY_REL": pct(rp["release_erased"]),
-        "AUTHOR": "이제원",
+        "AUTHOR": "이제원 · 이현준 · 김태형",
         "REPO": "jae-2025-9/keyguard",
         "M5_CV": pct(m5["top1"]), "M5_TOP5": pct(m5["top5"]),
         "ZOOM_CV": pct(j("zoom_cv.json")["top1"]),
