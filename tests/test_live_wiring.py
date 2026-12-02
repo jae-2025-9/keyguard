@@ -11,12 +11,18 @@ import types
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import guard as G  # noqa: E402
 
 SR = 48000
 BLOCK = 256
+
+
+@pytest.fixture(autouse=True)
+def _state(tmp_path, monkeypatch):
+    monkeypatch.setenv("KEYGUARD_STATE", str(tmp_path / "keyguard.json"))
 
 
 class FakeTime:

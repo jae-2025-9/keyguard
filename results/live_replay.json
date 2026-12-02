@@ -1,0 +1,132 @@
+{
+  "session": "live_1202_153921",
+  "devices": {
+    "in": "MacBook Pro 마이크",
+    "out": "BlackHole 2ch"
+  },
+  "sr": 48000,
+  "seconds": 89.96666666666667,
+  "live_xruns": 1,
+  "nocal": {
+    "keys_logged": 292,
+    "keys_heard": 279,
+    "keys_too_quiet": 13,
+    "lag_keys": 50,
+    "lag_ms_median": -47.02083333333107,
+    "lag_ms_p10": -52.36874999999834,
+    "lag_ms_p90": -34.05208333333361,
+    "press_erased": 0.9605734767025089,
+    "release_heard": 242,
+    "release_erased": 0.8057851239669421,
+    "press_erased_silent": 1.0,
+    "press_erased_speaking": 0.9126984126984127,
+    "heard_silent": 153,
+    "heard_speaking": 126,
+    "press_drop_db_median": 22.88060604919149,
+    "worst": [
+      {
+        "key": "'7'",
+        "t": 84.36820833333333,
+        "drop_db": 1.2772377636265928,
+        "speaking": "1"
+      },
+      {
+        "key": "'e'",
+        "t": 62.147666666666666,
+        "drop_db": 5.88643848792424,
+        "speaking": "1"
+      },
+      {
+        "key": "'z'",
+        "t": 76.99514583333334,
+        "drop_db": 7.143850062806484,
+        "speaking": "1"
+      },
+      {
+        "key": "Key.backspace",
+        "t": 61.524541666666664,
+        "drop_db": 7.727359836671366,
+        "speaking": "1"
+      },
+      {
+        "key": "Key.backspace",
+        "t": 61.3495625,
+        "drop_db": 8.219175485863822,
+        "speaking": "1"
+      }
+    ],
+    "xruns": 0,
+    "keys_while_speaking": 128,
+    "seconds": 89.96666666666667,
+    "devices": {
+      "in": "MacBook Pro 마이크",
+      "out": "BlackHole 2ch"
+    },
+    "mode": "auto",
+    "offset_ms": 0.0,
+    "cal_n": 0,
+    "xrun_at": [],
+    "pass": false
+  },
+  "cal": {
+    "keys_logged": 292,
+    "keys_heard": 279,
+    "keys_too_quiet": 13,
+    "lag_keys": 50,
+    "lag_ms_median": -47.02083333333107,
+    "lag_ms_p10": -52.36874999999834,
+    "lag_ms_p90": -34.05208333333361,
+    "press_erased": 1.0,
+    "release_heard": 242,
+    "release_erased": 1.0,
+    "press_erased_silent": 1.0,
+    "press_erased_speaking": 1.0,
+    "heard_silent": 153,
+    "heard_speaking": 126,
+    "press_drop_db_median": 23.82322463494381,
+    "worst": [
+      {
+        "key": "Key.backspace",
+        "t": 32.54145833333333,
+        "drop_db": 16.377345033460806,
+        "speaking": "0"
+      },
+      {
+        "key": "'u'",
+        "t": 44.91227083333333,
+        "drop_db": 17.072288492665756,
+        "speaking": "1"
+      },
+      {
+        "key": "'u'",
+        "t": 13.110375,
+        "drop_db": 17.302716579998165,
+        "speaking": "0"
+      },
+      {
+        "key": "'p'",
+        "t": 70.78175,
+        "drop_db": 17.452996242867364,
+        "speaking": "0"
+      },
+      {
+        "key": "Key.backspace",
+        "t": 62.50920833333333,
+        "drop_db": 17.4540952844782,
+        "speaking": "0"
+      }
+    ],
+    "xruns": 0,
+    "keys_while_speaking": 128,
+    "seconds": 89.96666666666667,
+    "devices": {
+      "in": "MacBook Pro 마이크",
+      "out": "BlackHole 2ch"
+    },
+    "mode": "auto",
+    "offset_ms": 39.2,
+    "cal_n": 45,
+    "xrun_at": [],
+    "pass": true
+  }
+}

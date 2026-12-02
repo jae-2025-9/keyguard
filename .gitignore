@@ -6,3 +6,7 @@ __pycache__/
 .DS_Store
 submit/
 results/*.mp4
+
+# 실기 시험 녹음(목소리 포함)은 올리지 않는다
+results/live_*/
+results/live_*.log

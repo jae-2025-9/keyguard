@@ -65,6 +65,10 @@
 
 말소리가 작을수록 방어가 없을 때 공격은 세지지만 KeyGuard를 거치면 한 자릿수로 남는다. 말 없는 구간은 세 경우 모두 2.4~5.6%다.
 
+### 실제 장치 시험
+
+맥북 내장 마이크 → KeyGuard → BlackHole로 90초 동안 292타를 쳤다(말하면서 128타, `src/live_test.py`). 실제 소리가 키 이벤트보다 47ms 늦게 들어왔다(앞뒤로 다른 키가 없는 누름 기준). 오디오 장치가 알려 주는 지연과 실제가 달라서다. 보정 없이는 말하는 중 누른 소리를 91.3%, 뗀 소리를 80.6%만 지웠다(12dB 넘게 줄면 지운 것으로 셈). 그래서 KeyGuard가 말 없을 때 친 키 소리로 이 어긋남을 스스로 재게 했다. 같은 녹음을 다시 통과시키니 45타로 +39ms를 잡았고, 누른 소리 100.0%, 뗀 소리 100.0%를 지웠다(`src/live_replay.py`). 잰 값은 마이크별로 `~/.keyguard.json`에 남아 다음 실행은 그 값으로 시작한다.
+
 ## KeyGuard 쓰기
 
 마이크 → KeyGuard → 가상 마이크 → 회의 앱. 회의 앱의 마이크를 가상 장치로 고른다.
@@ -120,7 +124,7 @@ git clone https://github.com/JBFH-Dev/Keystroke-Datasets data/harrison
 | `src/equalize.py` | 공개 데이터 배경 누설 제거 |
 | `src/defense_ops.py`, `defend*.py`, `tradeoff_*.py` | 방어 연산과 맞바꿈 실험 |
 | `src/vad_check.py`, `decoy_holes.py` | VAD 비교, 가짜 구멍 실험 |
-| `src/guard.py`, `live_test.py`, `live_check.py` | KeyGuard 프로그램(실시간·파일), 실제 장치 시험 안내·판정 |
+| `src/guard.py`, `live_test.py`, `live_check.py`, `live_replay.py` | KeyGuard 프로그램(실시간·파일), 실제 장치 시험 안내·판정·보정 전후 비교 |
 | `src/e2e_eval.py` | 실제 녹음으로 끝에서 끝까지 검증 |
 | `src/lag_stats.py` | 키 이벤트와 실제 소리 시작의 시차 |
 | `src/demo_video.py` | 시연 영상 |

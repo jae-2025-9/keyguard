@@ -18,6 +18,7 @@
 import argparse
 import csv
 import json
+import os
 import queue
 import sys
 import threading
@@ -38,6 +39,8 @@ class Config:
     hang_ms: float = 250.0      # 말 없을 때 모드: 마지막 키 뒤 이만큼 더 지운다(뗌 소리·울림·다음 키까지)
     speech_hold_ms: float = 600.0  # 이 시간 안에 말이 있었으면 '말하는 중'
     mode: str = "auto"          # auto | mute | holes | off
+    calibrate: bool = True      # 말 없을 때 친 키로 키 시각과 실제 소리의 어긋남(장치 지연)을 스스로 잰다
+    offset_ms: float = 0.0      # 처음 쓸 어긋남(이전 실행에서 잰 값). 키 시각에 더한다
 
 
 @dataclass
@@ -48,6 +51,8 @@ class Stats:
     total: int = 0
     warnings: list = field(default_factory=list)
     decisions: list = field(default_factory=list)  # (누름 샘플 번호, 말하는 중으로 판정했나)
+    offset_ms: float = 0.0      # 지금 쓰는 키 시각 보정
+    cal_n: int = 0              # 보정에 쓴 키 수
 
 
 class SpeechDetector:
@@ -106,6 +111,46 @@ class Guard:
         self.stats = Stats()
         self.lock = threading.Lock()
         self.last_warn = -10**12
+        self.ms = ms
+        self.offset = ms(cfg.offset_ms)   # 키 시각(입력 샘플 번호)에 더할 보정
+        self.stats.offset_ms = cfg.offset_ms
+        self.cal_pending = []             # 보정에 쓸 후보 누름(보정 전 샘플 번호)
+        self.downs = []                   # 최근 누름(겹침 확인용)
+        self.cal_lags = []
+
+    def _quiet(self, i):
+        return self.vad is None or i - self.vad.last_speech >= self.hold
+
+    def _calibrate(self, upto):
+        """말 없을 때 친 키의 실제 소리 시작을 입력에서 찾아, 키 시각과의 어긋남을 맞춘다.
+
+        운영체제 키 시각을 녹음 샘플 위치로 바꿀 때 오디오 장치가 알려 주는 지연을 쓰는데, 이 값이 장치마다 틀릴 수 있다
+        (맥북 내장 마이크 48kHz 실측: 소리가 약 47ms 늦게 들어옴). 앞뒤로 다른 키가 없는 누름만 쓰고, 최근 25개의 중앙값으로
+        키 시각이 소리 시작 10ms 앞에 오게 맞춘다(녹음 실험에서 잰 위치).
+        """
+        ms, L = self.ms, len(self.ring)
+        while self.cal_pending and self.cal_pending[0] + ms(200) <= upto:
+            i = self.cal_pending.pop(0)
+            a, b = i - ms(60), i + ms(180)
+            if a < max(0, upto - L + 1) or any(d != i and -ms(150) < d - i < ms(200) for d in self.downs):
+                continue
+            x = self.ring[np.arange(a, b) % L].astype(np.float64)
+            w = ms(1)
+            c = np.concatenate([[0.0], np.cumsum(x * x)])
+            env = np.sqrt((c[w:] - c[:-w]) / w)
+            p = int(np.argmax(env))
+            bg = self.noise_level
+            if env[p] < 4 * bg:
+                continue
+            thr = bg + 0.1 * (env[p] - bg)
+            q = p
+            while q > 0 and env[q - 1] > thr and p - q < ms(30):
+                q -= 1
+            self.cal_lags = (self.cal_lags + [a + q - i])[-25:]
+            self.stats.cal_n += 1
+            if len(self.cal_lags) >= 5:
+                self.offset = int(np.clip(np.median(self.cal_lags) - ms(10), -ms(40), ms(150)))
+                self.stats.offset_ms = self.offset / self.c.sr * 1000
 
     def _speaking(self, i):
         if self.c.mode == "holes":
@@ -121,6 +166,10 @@ class Guard:
             self.stats.keys += 1
             spk = self._speaking(i)
             self.stats.decisions.append((i, spk))
+            self.downs = [d for d in self.downs if d > i - self.c.sr] + [i]
+            if self.c.calibrate and self._quiet(i):
+                self.cal_pending.append(i)
+            i = i + self.offset  # 여기부터는 실제 소리 위치 기준
             if spk:
                 self.stats.keys_while_speaking += 1
                 self.spans.append((i - self.down_pre, i + self.hole))
@@ -139,7 +188,9 @@ class Guard:
         if self.c.mode == "off":
             return
         with self.lock:
-            if self._speaking(i):
+            spk = self._speaking(i)
+            i = i + self.offset
+            if spk:
                 a = i - self.up_pre
                 self.spans.append((a, a + self.hole))
             else:
@@ -181,6 +232,9 @@ class Guard:
                 if b > out_start + n:
                     keep.append((a, b))
             self.spans = keep
+        if self.c.calibrate and self.cal_pending:
+            with self.lock:
+                self._calibrate(self.n_in + n)
         self.n_in += n
         self.stats.total += n
         return y
@@ -224,6 +278,25 @@ def run_file(inp, keys_csv, out, cfg, use_vad=True, block=256, event_latency_ms=
     return g.stats
 
 
+def state_path():
+    return Path(os.environ.get("KEYGUARD_STATE", Path.home() / ".keyguard.json"))
+
+
+def load_state():
+    """마이크별로 잰 키 시각 보정(ms). 다음 실행은 이 값으로 시작한다."""
+    try:
+        return json.loads(state_path().read_text())
+    except Exception:
+        return {}
+
+
+def save_state(state):
+    try:
+        state_path().write_text(json.dumps(state, ensure_ascii=False, indent=2))
+    except OSError:
+        pass
+
+
 def save_session(out_dir, rec, sr, D, stats, cfg, devices):
     """실시간 시험 기록 저장: 마이크 원본(raw.wav), 내보낸 소리(guarded.wav, 지연을 빼서 원본과 시각을 맞춤), 키 기록(keys.csv)."""
     import soundfile as sf
@@ -247,7 +320,8 @@ def save_session(out_dir, rec, sr, D, stats, cfg, devices):
         w.writerows(rows)
     meta = {"sr": sr, "seconds": n / sr, "mode": cfg.mode, "delay_ms": cfg.delay_ms, "hole_ms": cfg.hole_ms,
             "hang_ms": cfg.hang_ms, "xruns": rec["xruns"], "keys": stats.keys,
-            "keys_while_speaking": stats.keys_while_speaking, "warnings": len(stats.warnings), "devices": devices}
+            "keys_while_speaking": stats.keys_while_speaking, "warnings": len(stats.warnings), "devices": devices,
+            "offset_ms": round(stats.offset_ms, 1), "cal_n": stats.cal_n, "xrun_at": rec.get("xrun_at", [])}
     (out_dir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2))
     return out_dir
 
@@ -282,7 +356,7 @@ def run_live(cfg, in_device=None, out_device=None, block=256, save=None):
     vq = queue.Queue(maxsize=200)
     anchors = [(0.0, 0)]
     pending = queue.Queue()
-    rec = {"raw": [], "out": [], "ev": [], "xruns": 0} if save else None
+    rec = {"raw": [], "out": [], "ev": [], "xruns": 0, "xrun_at": []} if save else None
 
     def vad_worker():  # VAD는 오디오 콜백 밖에서 돌린다(콜백이 밀리면 소리가 끊김)
         while True:
@@ -315,8 +389,10 @@ def run_live(cfg, in_device=None, out_device=None, block=256, save=None):
         if rec is not None:
             rec["raw"].append(x)
             rec["out"].append(y)
-            if status:  # 입력 넘침·출력 모자람(소리 끊김)
+            if status and (status.input_overflow or status.input_underflow or status.output_underflow
+                           or status.output_overflow):  # 소리 끊김(시작할 때 붙는 priming 표시는 빼고)
                 rec["xruns"] += 1
+                rec["xrun_at"].append(round(g.n_in / sr, 2))
 
     stream = sd.Stream(samplerate=sr, blocksize=block, channels=(1, 1), dtype="float32",
                        device=(in_dev, out_dev), callback=cb, latency="low")
@@ -335,6 +411,10 @@ def run_live(cfg, in_device=None, out_device=None, block=256, save=None):
         pending.put(("up", stream.time, name))
 
     devices = {"in": sd.query_devices(stream.device[0])["name"], "out": sd.query_devices(stream.device[1])["name"]}
+    state, state_key = load_state(), f"{devices['in']}@{sr}"
+    if cfg.calibrate and state_key in state:  # 이 마이크에서 지난번에 잰 보정으로 시작
+        g.offset = g.ms(state[state_key])
+        g.stats.offset_ms = state[state_key]
     print(f"KeyGuard 실행 중  입력: {devices['in']}  →  출력: {devices['out']}")
     print(f"모드 {cfg.mode}, 지연 {cfg.delay_ms:.0f}ms. 회의 앱의 마이크를 출력 장치로 고르세요. Ctrl+C로 종료.")
     with stream, keyboard.Listener(on_press=on_press, on_release=on_release):
@@ -342,11 +422,15 @@ def run_live(cfg, in_device=None, out_device=None, block=256, save=None):
             while True:
                 time.sleep(1)
                 s = g.stats
-                sys.stdout.write(f"\r키 {s.keys}타 (말하면서 {s.keys_while_speaking}타)  지운 비율 {s.muted / max(s.total, 1) * 100:.1f}%   ")
+                sys.stdout.write(f"\r키 {s.keys}타 (말하면서 {s.keys_while_speaking}타)  지운 비율 {s.muted / max(s.total, 1) * 100:.1f}%"
+                                 f"  키 시각 보정 {s.offset_ms:+.0f}ms   ")
                 sys.stdout.flush()
         except KeyboardInterrupt:
             print("\n종료")
     vq.put(None)
+    if g.stats.cal_n >= 5:
+        state[state_key] = round(g.stats.offset_ms, 1)
+        save_state(state)
     if rec is not None:
         d = save_session(save, rec, sr, g.D, g.stats, cfg, devices)
         print(f"저장: {d}  (raw.wav, guarded.wav, keys.csv, meta.json)  확인: python src/live_check.py {d}")

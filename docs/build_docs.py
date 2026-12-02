@@ -42,7 +42,14 @@ def values():
                + e2e["mode_decision"]["silent_keys_judged_silent"] * (n_all - n_sp)) / n_all
     decoy = j("decoy_m5pro.json")["rows"]
     sp = rows("tradeoff_speech_m5pro.json")
+    lv = j("live_replay.json")
+    nc, ca = lv["nocal"], lv["cal"]
     return {
+        "LIVE_LAG": f"{abs(nc['lag_ms_median']):.0f}", "LIVE_SEC": f"{lv['seconds']:.0f}",
+        "LIVE_KEYS": str(nc["keys_logged"]), "LIVE_SPK": str(ca["keys_while_speaking"]),
+        "LIVE_OFF": f"{ca['offset_ms']:.0f}", "LIVE_CALN": str(ca["cal_n"]),
+        "NOCAL_SPK": pct(nc["press_erased_speaking"]), "NOCAL_REL": pct(nc["release_erased"]),
+        "CAL_SPK": pct(ca["press_erased_speaking"]), "CAL_REL": pct(ca["release_erased"]), "CAL_PRESS": pct(ca["press_erased"]),
         "AUTHOR": "이제원",
         "REPO": "jae-2025-9/keyguard",
         "M5_CV": pct(m5["top1"]), "M5_TOP5": pct(m5["top5"]),
