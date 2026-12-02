@@ -53,7 +53,8 @@ def analyze(d):
         on = onset_fine(env, t, env_bg)
         a, b = on, on + ms(40)
         red = 20 * np.log10(seg_rms(raw, a, b) / max(seg_rms(out, a, b), 1e-9))
-        press.append({"key": r["key"], "t": t, "lag_ms": (t - on / SR) * 1000, "drop_db": float(red)})
+        press.append({"key": r["key"], "t": t, "lag_ms": (t - on / SR) * 1000, "drop_db": float(red),
+                      "speaking": r.get("speaking", "")})
         if r.get("t_up"):
             rp = release_peak(rms, float(r["t_up"]))
             if rp is not None and rms[rp // HOP] >= AUDIBLE * bg:
@@ -69,6 +70,9 @@ def analyze(d):
         "lag_ms_p10": float(np.percentile(lag, 10)) if len(lag) else None,
         "lag_ms_p90": float(np.percentile(lag, 90)) if len(lag) else None,
         "press_erased": erased(press), "release_heard": len(release), "release_erased": erased(release),
+        "press_erased_silent": erased([p for p in press if p["speaking"] == "0"]),
+        "press_erased_speaking": erased([p for p in press if p["speaking"] == "1"]),
+        "heard_silent": sum(p["speaking"] == "0" for p in press), "heard_speaking": sum(p["speaking"] == "1" for p in press),
         "press_drop_db_median": float(np.median([p["drop_db"] for p in press])) if press else None,
         "worst": sorted(press, key=lambda p: p["drop_db"])[:5],
         "xruns": meta.get("xruns"), "keys_while_speaking": meta.get("keys_while_speaking"),
@@ -90,6 +94,8 @@ def report(res):
         f"키 이벤트 − 소리 시작: 중앙 {f(res['lag_ms_median'])}ms (10~90% {f(res['lag_ms_p10'])} ~ {f(res['lag_ms_p90'])}ms, "
         f"음수 = 이벤트가 먼저)  ※ KeyGuard는 누름 30ms 앞부터 지운다",
         f"누른 소리 지움: {pct(res['press_erased'])} (줄어든 크기 중앙 {f(res['press_drop_db_median'])}dB, 12dB 이상이면 지운 것)",
+        f"  말 없을 때(통째로 지움) {pct(res['press_erased_silent'])} / {res['heard_silent']}타, "
+        f"말하는 중(누름·뗌 80ms씩) {pct(res['press_erased_speaking'])} / {res['heard_speaking']}타",
         f"뗀 소리 지움: {pct(res['release_erased'])} ({res['release_heard']}타가 소리로 잡힘)",
         f"오디오 끊김: {res['xruns']}번",
     ]

@@ -69,6 +69,22 @@ video { width: 100%; max-height: 640px; background: #000; }
 .typing .miss { color: var(--warn); }
 .typing .hit { color: var(--accent); }
 .qa { font: 800 140px/1 var(--sans); letter-spacing: -.03em; }
+/* 스토리라인: 발표 흐름 장과 장마다 아래 진행 막대 */
+.story { display: flex; flex-direction: column; gap: 0; margin-top: 4px; }
+.story .st { display: grid; grid-template-columns: 330px 1fr; gap: 32px; align-items: baseline; border-top: 1.5px solid var(--ink); padding: 26px 0; }
+.story .st b { font: 700 32px/1.2 var(--sans); color: var(--accent); }
+.story .st span { font-size: 29px; line-height: 1.45; color: var(--ink); }
+.tbl { display: flex; flex-direction: column; }
+.tbl .tr { display: grid; grid-template-columns: 250px 1fr 1fr; gap: 28px; border-top: 1.5px solid var(--ink); padding: 18px 0; font-size: 25px; line-height: 1.4; }
+.tbl .tr b { font-weight: 700; }
+.tbl .tr em { font-style: normal; color: var(--warn); }
+.tbl .tr small { font: 500 18px/1.6 var(--mono); color: var(--ink-2); }
+.tbl .tr.th { border-top: none; padding-top: 0; font: 600 18px/1 var(--mono); color: var(--ink-2); }
+.tbl .tr.th em { color: var(--ink-2); }
+.slide > .parts { position: absolute; left: 104px; right: 104px; bottom: 26px; display: flex; gap: 10px; font: 600 16px/1 var(--mono); }
+.parts span { flex: 1; padding-top: 10px; border-top: 4px solid var(--rule); color: #a6abb6; }
+.parts span.done { border-top-color: #9aa1ae; color: var(--ink-2); }
+.parts span.on { border-top-color: var(--accent); color: var(--accent); }
 /* 발표자 노트 창 */
 body.presenter { background: #111; color: #eee; overflow: auto; }
 body.presenter .stage { display: none; }
@@ -104,8 +120,19 @@ body.static .slide .bar i { transition: none; }
   <div class="footer"><span>{{AUTHOR}}</span><span>github.com/{{REPO}}</span></div>
 </section>
 
-<section class="slide" data-notes="줌 수업이나 회의 중에 로그인할 일이 있죠. 2023년 영국 연구에서 맥북 키보드 소리를 줌으로 녹음해서 누른 키를 93% 맞혔습니다. 상대가 통화를 녹음하기만 하면 됩니다.">
-  <div class="kicker">01 문제</div>
+<section class="slide" data-notes="발표는 네 부분입니다. 어떤 문제를 풀려는지, 지금까지 나온 방어가 왜 부족한지, 제가 쓴 방법, 그리고 결과와 결론 순서로 말씀드리겠습니다.">
+  <div class="kicker">발표 흐름</div>
+  <h2>문제 → 기존 시도와 한계 → 방법론 → 결론</h2>
+  <div class="story">
+    <div class="st"><b>1 문제 정의</b><span>화상회의 녹음만으로 누른 키가 새어 나간다. 말은 살리고 키 소리 정보만 없애야 한다</span></div>
+    <div class="st"><b>2 기존 시도와 한계</b><span>습관 바꾸기 · 소리 덮기 · 잡음 제거. 방어를 아는 공격자 앞에서는 다시 뚫린다</span></div>
+    <div class="st"><b>3 방법론</b><span>소리로 추측하지 않는다. 운영체제가 아는 키 시각으로 그 구간을 지운다</span></div>
+    <div class="st"><b>4 결론</b><span>실제 녹음으로 끝에서 끝까지 검증: 말 없을 때 {{E2E_SIL_ADAPT}}%, 말하는 중 {{E2E_SP_ADAPT}}%</span></div>
+  </div>
+</section>
+
+<section class="slide" data-part="1" data-notes="줌 수업이나 회의 중에 로그인할 일이 있죠. 2023년 영국 연구에서 맥북 키보드 소리를 줌으로 녹음해서 누른 키를 93% 맞혔습니다. 통화 상대는 녹음 버튼만 누르면 됩니다.">
+  <div class="kicker">1 문제 정의 · 상황</div>
   <h2>줌 통화 중에 비밀번호를 치면</h2>
   <div class="row" style="margin-top:20px">
     <div class="col stat"><div class="n accent">93%</div><div class="l">줌 녹음만으로 맥북 키를 맞힌 비율<br>(Harrison 외, 2023)</div></div>
@@ -115,40 +142,58 @@ body.static .slide .bar i { transition: none; }
   <p class="note-line">키마다 키보드 판 위치와 구조가 달라서 소리가 조금씩 다르다.</p>
 </section>
 
-<section class="slide" data-notes="먼저 공격을 직접 재현했습니다. 공개 데이터와, 직접 녹음한 M5 Pro 맥북 900타로 소리를 멜 스펙트로그램으로 바꿔 CNN을 학습시켰습니다. 녹음 도구는 키를 누른 시각과 뗀 시각을 같이 기록하게 만들었고, 윈도우와 맥에서 모두 돌아갑니다.">
-  <div class="kicker">02 공격 재현</div>
-  <h2>소리 → 멜 스펙트로그램 → CNN</h2>
+<section class="slide" data-part="1" data-notes="정말 되는지 직접 재현했습니다. M5 Pro 맥북으로 36개 키를 섞어 900타를 녹음하고, 소리를 멜 스펙트로그램으로 바꿔 CNN을 학습시켰습니다. 처음 보는 소리에서 {{M5_CV}}%를 맞혔고, 상위 다섯 개 후보 안에는 {{M5_TOP5}}%가 들었습니다. 다만 다른 맥북 소리로 학습한 모델은 {{Z2M}}%로 찍는 수준이라, 공격자는 피해자와 같은 기종이 필요합니다. 맥북은 기종이 몇 개 안 돼서 이 조건은 어렵지 않습니다.">
+  <div class="kicker">1 문제 정의 · 직접 재현</div>
+  <h2>같은 기종이면 소리만으로 {{M5_CV}}%를 맞힌다</h2>
   <div class="row">
-    <div class="col stat"><div class="n accent">{{M5_CV}}%</div><div class="l">직접 녹음한 M5 Pro 맥북 900타<br>키를 섞어 한 번에 녹음, 5겹 교차검증</div></div>
-    <div class="col stat"><div class="n">{{ZOOM_CV}}%</div><div class="l">공개 데이터 줌 녹음<br>(논문 93%)</div></div>
-    <div class="col stat"><div class="n">{{M5_TOP5}}%</div><div class="l">M5 Pro, 상위 5개 후보 안에 정답</div></div>
+    <div class="col stat"><div class="n accent">{{M5_CV}}%</div><div class="l">직접 녹음한 M5 Pro 맥북 900타<br>36개 키를 섞어 녹음, 5겹 교차검증</div></div>
+    <div class="col stat"><div class="n">{{M5_TOP5}}%</div><div class="l">상위 5개 후보 안에 정답</div></div>
+    <div class="col stat"><div class="n warn">{{Z2M}}%</div><div class="l">다른 맥북 소리로 학습했을 때<br>(찍기 2.8%)</div></div>
   </div>
-  <p class="note-line">녹음 도구: 누른 시각·뗀 시각을 함께 기록 · 윈도우·맥 공통 · 키 이벤트가 실제 소리보다 중앙 {{LAG_ABS}}ms 먼저 옴</p>
+  <p class="note-line">소리 → 로그 멜 스펙트로그램 → CNN · 공개 데이터 줌 녹음은 {{ZOOM_CV}}%(논문 93%) · 공격자에게 필요한 것은 같은 기종 맥북</p>
 </section>
 
-<section class="slide" data-notes="공격에도 약점이 있습니다. 같은 키보드라도 녹음 경로가 폰에서 줌으로 바뀌면 6%로 무너지고, 다른 맥북으로 바꾸면 거의 찍는 수준입니다. 그래서 실제 공격자는 피해자와 같은 기종으로 학습해야 하는데, 맥북은 기종이 몇 개 안 돼서 오히려 쉽습니다.">
-  <div class="kicker">03 공격의 약점</div>
-  <h2>기기·녹음 경로가 바뀌면 무너진다</h2>
-  <div class="barlabel"><span>같은 녹음 안 (줌 → 줌)</span><span>{{ZOOM_CV}}%</span></div><div class="bar"><i style="--w:{{ZOOM_CV}}%"></i></div>
-  <div class="barlabel"><span>녹음 경로만 바뀜 (폰 → 줌)</span><span>{{P2Z}}%</span></div><div class="bar"><i class="warn" style="--w:{{P2Z}}%"></i></div>
-  <div class="barlabel"><span>다른 맥북 (공개 데이터 M1 Pro → 직접 녹음 M5 Pro)</span><span>{{Z2M}}%</span></div><div class="bar"><i class="warn" style="--w:{{Z2M}}%"></i></div>
-  <div class="barlabel"><span>찍어서 맞힘</span><span>2.8%</span></div><div class="bar"><i style="--w:2.8%;background:var(--ink-2)"></i></div>
-  <p class="note-line">→ 공격자는 같은 기종으로 학습해야 한다. 맥북은 기종이 적어서 이 조건을 맞추기 쉽다.</p>
-</section>
-
-<section class="slide" data-notes="실험하다가 함정을 하나 발견했습니다. 공개 데이터셋은 키마다 따로 녹음해서, 키 소리를 지우고 배경 50밀리초만 남겨도 23%를 맞혔습니다. 모델이 키 소리가 아니라 녹음 당시 배경을 외운 겁니다. 모든 녹음에 같은 크기의 잡음을 깔아 배경 차이를 덮었더니 배경만으로는 6.6%로 떨어졌고, 키 소리로는 여전히 {{EQ_CV}}%를 맞혔습니다. 직접 녹음할 때는 키를 섞어서 한 번에 녹음해 이 문제를 없앴습니다.">
-  <div class="kicker">04 함정</div>
-  <h2>공개 데이터셋의 배경 누설</h2>
+<section class="slide" data-part="1" data-notes="그래서 풀 문제를 이렇게 정했습니다. 공격자는 통화 상대이고 가진 건 녹음 파일뿐입니다. 대신 같은 기종으로 학습하고, 제 방어 방식도 알아서 그 출력으로 다시 학습한다고 가정합니다. 이 공격자가 찍는 수준으로밖에 못 맞히게 하는 것, 그러면서 말은 알아들을 수 있게 남기는 것이 목표입니다. 사용자에게 타이핑 습관을 바꾸라고 하지 않습니다.">
+  <div class="kicker">1 문제 정의 · 목표</div>
+  <h2>말은 살리고, 방어를 아는 공격자도 못 맞히게</h2>
   <div class="row">
-    <div class="col stat"><div class="n warn">23%</div><div class="l">키 소리 없이 배경 50ms만으로 맞힘<br>(키마다 따로 녹음한 탓)</div></div>
-    <div class="col stat"><div class="n">6.6%</div><div class="l">모든 녹음에 같은 잡음을 깐 뒤<br>배경만으로 맞힌 비율</div></div>
-    <div class="col stat"><div class="n accent">{{EQ_CV}}%</div><div class="l">배경을 평준화해도<br>키 소리로 맞힌 비율</div></div>
+    <div class="col stat"><div class="n accent">2.8%</div><div class="l">목표 공격 정확도: 찍기 수준<br>(36개 키 중 하나)</div></div>
+    <div class="col stat"><div class="n">ESTOI</div><div class="l">말 알아듣기 지표<br>방어 전후로 함께 잰다</div></div>
+    <div class="col stat"><div class="n">0</div><div class="l">사용자가 바꿀 것<br>타이핑 습관·비밀번호 그대로</div></div>
   </div>
-  <p class="note-line">직접 녹음은 36개 키를 섞어 한 번에 녹음 → 배경만으로 {{M5_BG}}% (찍기 2.8%)</p>
+  <p class="note-line">공격자: 통화 상대 · 녹음 파일만 가짐 · 같은 기종으로 학습 · 방어 방식을 알고 그 출력으로 다시 학습</p>
 </section>
 
-<section class="slide" data-notes="방어의 핵심 아이디어는 하나입니다. 공격자는 소리만 듣고 추측해야 하지만, 내 컴퓨터는 내가 언제 키를 눌렀는지 정확히 압니다. 실측해 보니 키보드 이벤트가 실제 소리보다 중앙값 {{LAG_ABS}}밀리초 먼저 옵니다. 가장 늦은 경우도 {{LAGMAX}}밀리초 늦는 정도라, 누르기 30밀리초 앞부터 지우면 다 덮입니다. 그래서 마이크와 줌 사이에 끼어, 그 시각의 소리만 지우고 가상 마이크로 넘깁니다.">
-  <div class="kicker">05 방어 아이디어</div>
+<section class="slide" data-part="2" data-notes="기존 연구가 내놓은 방어는 크게 네 가지입니다. 첫째는 사용자가 바뀌는 방법입니다. 터치 타이핑을 하거나, 대소문자를 섞은 무작위 비밀번호나 생체 인증을 쓰는 건데, 비밀번호가 아닌 메시지나 검색어는 그대로 샙니다. 둘째는 흰 잡음이나 가짜 키 소리를 섞어 덮는 방법입니다. 상대에게 그 소리가 들리고, 흰 잡음은 잡음 제거 기술에 걷혀 나갑니다. 셋째는 키를 칠 때 소리를 줄이거나 주파수를 무작위로 비트는 방법입니다. 소리를 줄이면 통화가 끊기고, 비트는 방법은 MFCC 특징에는 거의 안 통했습니다. 넷째는 통화 중에 마이크를 끄거나 아예 치지 않는 건데, 원격 수업과 회의가 일상이 된 지금은 현실적이지 않습니다. Harrison 등은 2023년 논문에서 통화 앱이 키 소리를 자동으로 지우는 것을 다음 연구 방향으로 남겼습니다. 이 프로젝트가 그 방향입니다.">
+  <div class="kicker">2 기존 시도와 한계 · 선행 연구</div>
+  <h2 style="margin-bottom:36px">지금까지 나온 방어</h2>
+  <div class="tbl">
+    <div class="tr th"><b>방법</b><span>내용</span><em>한계</em></div>
+    <div class="tr"><b>습관 바꾸기</b><span>터치 타이핑, 대소문자 섞은 무작위 비밀번호, 생체 인증</span><em>비밀번호가 아닌 입력은 그대로 샌다</em></div>
+    <div class="tr"><b>소리 덮기</b><span>흰 잡음·가짜 키 소리를 섞어 보냄<br><small>Anand·Saxena 2018</small></span><em>상대에게 그 소리가 들린다<br>흰 잡음은 잡음 제거로 걷힌다</em></div>
+    <div class="tr"><b>칠 때 소리 바꾸기</b><span>소리 줄이기(ducking), 무작위 이퀄라이저<br><small>Compagno 외 2017</small></span><em>줄이면 통화가 끊긴다<br>이퀄라이저는 MFCC 특징엔 거의 안 통함</em></div>
+    <div class="tr"><b>마이크 끄기</b><span>통화 중에는 치지 않기</span><em>원격 수업·회의에선 비현실적</em></div>
+  </div>
+  <p class="note-line" style="margin-top:28px">Harrison 외(2023)가 남긴 다음 연구 방향: 통화 앱에서 키 소리를 자동으로 억제하거나 지우기</p>
+</section>
+
+<section class="slide" data-part="2" data-notes="기존 방식이 실제로 얼마나 버티는지 직접 쟀습니다. 키를 누르는 순간 40밀리초만 지우는, 소리 줄이기와 같은 방식은 방어를 모르는 공격자를 {{H40_NAIVE}}%로 떨어뜨렸습니다. 하지만 지워진 소리로 다시 학습한 공격자는 {{H40_ADAPT}}%를 맞혔습니다. 키는 뗄 때도 소리가 나기 때문입니다. 줌이나 애플 음성 분리 같은 신경망 잡음 제거는 DeepFilterNet으로 대신 쟀습니다. 말은 오히려 잘 들리지만, 다시 학습한 공격자가 {{DF_ADAPT}}%를 맞힙니다. 선행 연구의 무작위 이퀄라이저도 시험 데이터에만 적용해서 쟀습니다. 공격자가 방어를 모르는 조건입니다. 방어는 방어를 아는 공격자로 재야 합니다.">
+  <div class="kicker">2 기존 시도와 한계 · 직접 측정</div>
+  <h2>속는 건 방어를 모르는 공격자뿐</h2>
+  <div class="row">
+    <div class="col">
+      <div class="barlabel"><span>방어 없음</span><span>{{ATK_BASE}}%</span></div><div class="bar"><i class="warn" style="--w:{{ATK_BASE}}%"></i></div>
+      <div class="barlabel"><span>누르는 순간 40ms만 지움 · 모르는 공격자</span><span>{{H40_NAIVE}}%</span></div><div class="bar"><i style="--w:{{H40_NAIVE}}%"></i></div>
+      <div class="barlabel"><span>누르는 순간 40ms만 지움 · 다시 학습한 공격자</span><span>{{H40_ADAPT}}%</span></div><div class="bar"><i class="warn" style="--w:{{H40_ADAPT}}%"></i></div>
+      <div class="barlabel"><span>신경망 잡음 제거 · 모르는 공격자</span><span>{{DF_NAIVE}}%</span></div><div class="bar"><i style="--w:{{DF_NAIVE}}%"></i></div>
+      <div class="barlabel"><span>신경망 잡음 제거 · 다시 학습한 공격자</span><span>{{DF_ADAPT}}%</span></div><div class="bar"><i class="warn" style="--w:{{DF_ADAPT}}%"></i></div>
+    </div>
+  </div>
+  <p class="note-line" style="margin-top:20px">직접 녹음 M5 Pro 기준 · 선행 연구의 무작위 이퀄라이저도 시험 데이터에만 적용해 쟀다(공격자가 방어를 모름)</p>
+</section>
+
+<section class="slide" data-part="3" data-notes="제 방법의 핵심은 하나입니다. 공격자는 소리만 듣고 추측해야 하지만, 내 컴퓨터는 내가 언제 키를 눌렀는지 정확히 압니다. 실측해 보니 키보드 이벤트가 실제 소리보다 중앙값 {{LAG_ABS}}밀리초 먼저 옵니다. 가장 늦은 경우도 {{LAGMAX}}밀리초 늦는 정도라, 누르기 30밀리초 앞부터 지우면 다 덮입니다. 그래서 마이크와 줌 사이에 끼어, 그 시각의 소리만 지우고 가상 마이크로 넘깁니다.">
+  <div class="kicker">3 방법론 · 핵심 아이디어</div>
   <h2>공격자는 추측하고, 내 컴퓨터는 안다</h2>
   <div class="flow">
     <div class="node">마이크</div><div class="arrow"></div>
@@ -162,29 +207,25 @@ body.static .slide .bar i { transition: none; }
   </div>
 </section>
 
-<section class="slide" data-notes="처음엔 누르는 소리만 지웠습니다. 방어를 모르는 공격자는 속았지만, 지워진 소리로 다시 학습한 공격자는 여전히 대부분 맞혔습니다. 키는 뗄 때도 소리가 나기 때문입니다. 신경망 잡음 제거도 같은 함정에 빠집니다. 말은 오히려 더 잘 들리지만 다시 학습한 공격자가 {{DF_ADAPT}}%를 맞힙니다.">
-  <div class="kicker">06 첫 시도와 실패</div>
-  <h2>속는 건 방어를 모르는 공격자뿐</h2>
+<section class="slide" data-part="3" data-notes="방어를 재기 전에 측정부터 바로잡았습니다. 공개 데이터셋은 키마다 따로 녹음해서, 키 소리를 지우고 배경 50밀리초만 남겨도 23%를 맞혔습니다. 모델이 키 소리가 아니라 녹음 당시 배경을 외운 겁니다. 모든 녹음에 같은 크기의 잡음을 깔아 배경 차이를 덮었더니 배경만으로는 6.6%로 떨어졌고, 키 소리로는 여전히 {{EQ_CV}}%를 맞혔습니다. 직접 녹음할 때는 키를 섞어서 한 번에 녹음해 이 문제를 없앴습니다. 그리고 모든 방어는 방어를 알고 다시 학습한 공격자로 쟀습니다.">
+  <div class="kicker">3 방법론 · 공정하게 재기</div>
+  <h2>공개 데이터셋의 배경 누설부터 없앴다</h2>
   <div class="row">
-    <div class="col">
-      <div class="barlabel"><span>방어 없음</span><span>{{ATK_BASE}}%</span></div><div class="bar"><i class="warn" style="--w:{{ATK_BASE}}%"></i></div>
-      <div class="barlabel"><span>누름 40ms만 지움 · 모르는 공격자</span><span>{{H40_NAIVE}}%</span></div><div class="bar"><i style="--w:{{H40_NAIVE}}%"></i></div>
-      <div class="barlabel"><span>누름 40ms만 지움 · 다시 학습한 공격자</span><span>{{H40_ADAPT}}%</span></div><div class="bar"><i class="warn" style="--w:{{H40_ADAPT}}%"></i></div>
-      <div class="barlabel"><span>신경망 잡음 제거 · 모르는 공격자</span><span>{{DF_NAIVE}}%</span></div><div class="bar"><i style="--w:{{DF_NAIVE}}%"></i></div>
-      <div class="barlabel"><span>신경망 잡음 제거 · 다시 학습한 공격자</span><span>{{DF_ADAPT}}%</span></div><div class="bar"><i class="warn" style="--w:{{DF_ADAPT}}%"></i></div>
-    </div>
+    <div class="col stat"><div class="n warn">23%</div><div class="l">키 소리 없이 배경 50ms만으로 맞힘<br>(키마다 따로 녹음한 탓)</div></div>
+    <div class="col stat"><div class="n">6.6%</div><div class="l">모든 녹음에 같은 잡음을 깐 뒤<br>배경만으로 맞힌 비율</div></div>
+    <div class="col stat"><div class="n accent">{{EQ_CV}}%</div><div class="l">배경을 평준화해도<br>키 소리로 맞힌 비율</div></div>
   </div>
-  <p class="note-line">방어는 "방어를 아는 공격자"를 기준으로 재야 한다. (직접 녹음 M5 Pro 기준)</p>
+  <p class="note-line">직접 녹음은 36개 키를 섞어 한 번에 녹음 → 배경만으로 {{M5_BG}}% (찍기 2.8%) · 방어 평가는 모두 방어를 아는 공격자 기준</p>
 </section>
 
-<section class="slide" data-notes="지우는 양을 바꿔 가며 공격 정확도와 말 알아듣기를 같이 쟀습니다. 가로축이 말을 얼마나 알아듣는지, 세로축이 공격이 맞힌 비율입니다. 직접 녹음에서는 누를 때와 뗄 때 80밀리초씩만 지워도 방어를 아는 공격자가 {{H80_ADAPT}}%까지 떨어졌습니다. 누르고 있는 시간이 약 {{HOLD}}밀리초라 두 구멍이 키 소리를 거의 다 덮기 때문입니다. 대가는 말소리입니다. 초당 4타로 몰아 칠 때 그 구간 말 알아듣기가 {{SP_ESTOI_NONE}}에서 {{SP_ESTOI_H80}}로 떨어집니다. 참고로 공개 데이터로 같은 실험을 하면 40% 넘게 남는 것처럼 보였는데, 배경 누설 탓이었습니다.">
-  <div class="kicker">07 맞바꿈</div>
+<section class="slide" data-part="3" data-notes="얼마나 지울지는 측정으로 정했습니다. 지우는 양을 바꿔 가며 공격 정확도와 말 알아듣기를 같이 쟀습니다. 가로축이 말을 얼마나 알아듣는지, 세로축이 공격이 맞힌 비율입니다. 누를 때와 뗄 때 80밀리초씩만 지워도 방어를 아는 공격자가 {{H80_ADAPT}}%까지 떨어졌습니다. 누르고 있는 시간이 약 {{HOLD}}밀리초라 두 구멍이 키 소리를 거의 다 덮기 때문입니다. 대가는 말소리입니다. 초당 4타로 몰아 칠 때 그 구간 말 알아듣기가 {{SP_ESTOI_NONE}}에서 {{SP_ESTOI_H80}}로 떨어집니다.">
+  <div class="kicker">3 방법론 · 얼마나 지울까</div>
   <h2 style="margin-bottom:20px">지울수록 공격은 막히고 말은 끊긴다</h2>
-  <img class="fig" src="tradeoff_slide.png" alt="방어 설정별 말 알아듣기와 공격 정확도 그래프" style="max-height:690px;width:auto;align-self:center">
+  <img class="fig" src="tradeoff_slide.png" alt="방어 설정별 말 알아듣기와 공격 정확도 그래프" style="max-height:590px;width:auto;align-self:center">
 </section>
 
-<section class="slide" data-notes="그래서 두 모드로 나눴습니다. 말이 없으면 타이핑하는 동안 통째로 지우고, 말하는 중이면 누름과 뗌 순간만 80밀리초씩 지웁니다. 말소리가 조금씩 끊기니 경고를 띄웁니다. 모드는 음성 구간 검출로 고르는데, 흔히 쓰는 webrtcvad는 키 소리를 말로 착각해서 쓸 수 없었고, 신경망 VAD인 Silero는 키 소리만 있는 구간을 전부 말 없음으로 맞혔습니다.">
-  <div class="kicker">08 두 모드</div>
+<section class="slide" data-part="3" data-notes="그래서 두 모드로 나눴습니다. 말이 없으면 타이핑하는 동안 통째로 지우고, 말하는 중이면 누름과 뗌 순간만 80밀리초씩 지웁니다. 말소리가 조금씩 끊기니 경고를 띄웁니다. 모드는 음성 구간 검출로 고르는데, 흔히 쓰는 webrtcvad는 키 소리를 말로 착각해서 쓸 수 없었고, 신경망 VAD인 Silero는 키 소리만 있는 구간을 전부 말 없음으로 맞혔습니다.">
+  <div class="kicker">3 방법론 · 두 모드</div>
   <h2>말이 없으면 통째로, 말하는 중이면 누름·뗌만</h2>
   <div class="row">
     <div class="col stat"><div class="n accent">{{VAD_SIL}}%</div><div class="l">Silero VAD: 키 소리만 있을 때<br>"말 없음" 정답</div></div>
@@ -194,8 +235,8 @@ body.static .slide .bar i { transition: none; }
   <p class="note-line">말하는 중 모드도 공격 {{H80_ADAPT}}% · 대가는 말소리 끊김 → 경고 · 비밀번호는 보통 말없이 친다</p>
 </section>
 
-<section class="slide" data-notes="이제 실제 프로그램을 끝에서 끝까지 검증했습니다. 직접 녹음한 17분짜리 900타 녹음에 1분마다 번갈아 말소리를 덮고, KeyGuard에 그대로 통과시켰습니다. 키 이벤트는 10밀리초 늦게 도착하게 했습니다. 공격자는 방어를 알고, 같은 조건의 녹음으로 다시 학습했다고 가정했습니다. 말이 없는 구간은 {{E2E_SIL_MIX}}%에서 {{E2E_SIL_ADAPT}}%로, 찍는 수준까지 떨어졌습니다. 말하는 구간은 말소리가 이미 키 소리를 일부 가려서 {{E2E_SP_MIX}}%였고, KeyGuard를 거치면 {{E2E_SP_ADAPT}}%입니다.">
-  <div class="kicker">09 실제 녹음으로 끝에서 끝까지</div>
+<section class="slide" data-part="4" data-notes="이제 실제 프로그램을 끝에서 끝까지 검증했습니다. 직접 녹음한 17분짜리 900타 녹음에 1분마다 번갈아 말소리를 덮고, KeyGuard에 그대로 통과시켰습니다. 키 이벤트는 10밀리초 늦게 도착하게 했습니다. 공격자는 방어를 알고, 같은 조건의 녹음으로 다시 학습했다고 가정했습니다. 말이 없는 구간은 {{E2E_SIL_MIX}}%에서 {{E2E_SIL_ADAPT}}%로, 찍는 수준까지 떨어졌습니다. 말하는 구간은 말소리가 이미 키 소리를 일부 가려서 {{E2E_SP_MIX}}%였고, KeyGuard를 거치면 {{E2E_SP_ADAPT}}%입니다. 말소리를 더 작게 해서 키 소리가 잘 들리게 해도 KeyGuard 뒤에는 {{G4_SP_ADAPT}}%와 {{G8_SP_ADAPT}}%로 한 자릿수에 머물렀습니다.">
+  <div class="kicker">4 결론 · 실제 녹음으로 끝에서 끝까지</div>
   <h2>17분 · 900타 · 1분마다 말 있음/없음</h2>
   <div class="row">
     <div class="col">
@@ -209,35 +250,17 @@ body.static .slide .bar i { transition: none; }
       <div class="stat" style="margin-top:28px"><div class="n" style="font-size:76px">{{E2E_ESTOI_MIX}} → {{E2E_ESTOI_G}}</div><div class="l">말 알아듣기(ESTOI) 방어 전 → 후<br>1분 말소리, 약 1초에 1타</div></div>
     </div>
   </div>
-  <p class="note-line">공격자: 방어를 알고 같은 조건 녹음으로 다시 학습 · 찍기 2.8%</p>
+  <p class="note-line" style="margin-top:20px">방어를 알고 다시 학습한 공격자 · 찍기 2.8% · 말소리를 줄여도(키 소리 4배·8배) KeyGuard 뒤 {{G4_SP_ADAPT}}%·{{G8_SP_ADAPT}}%</p>
 </section>
 
-<section class="slide" data-notes="말소리 크기를 바꿔 봤습니다. 말소리가 작아질수록 키 소리가 잘 들려서, 방어가 없을 때 공격은 {{E2E_SP_MIX}}%에서 {{G8_SP_MIX}}%까지 세집니다. 그런데 KeyGuard를 거치면 세 경우 모두 한 자릿수로 남습니다. 말 없는 구간은 {{SIL_RANGE}}입니다.">
-  <div class="kicker">10 말소리 크기에 따라</div>
-  <h2>말이 작을수록 공격은 세지지만, KeyGuard 뒤에는 그대로</h2>
-  <div class="row">
-    <div class="col">
-      <div class="barlabel"><span>키 소리 = 말소리 2배 · 방어 없음</span><span>{{E2E_SP_MIX}}%</span></div><div class="bar"><i class="warn" style="--w:{{E2E_SP_MIX}}%"></i></div>
-      <div class="barlabel"><span>4배 · 방어 없음</span><span>{{G4_SP_MIX}}%</span></div><div class="bar"><i class="warn" style="--w:{{G4_SP_MIX}}%"></i></div>
-      <div class="barlabel"><span>8배 · 방어 없음</span><span>{{G8_SP_MIX}}%</span></div><div class="bar"><i class="warn" style="--w:{{G8_SP_MIX}}%"></i></div>
-    </div>
-    <div class="col">
-      <div class="barlabel"><span>2배 · KeyGuard</span><span>{{E2E_SP_ADAPT}}%</span></div><div class="bar"><i style="--w:{{E2E_SP_ADAPT}}%"></i></div>
-      <div class="barlabel"><span>4배 · KeyGuard</span><span>{{G4_SP_ADAPT}}%</span></div><div class="bar"><i style="--w:{{G4_SP_ADAPT}}%"></i></div>
-      <div class="barlabel"><span>8배 · KeyGuard</span><span>{{G8_SP_ADAPT}}%</span></div><div class="bar"><i style="--w:{{G8_SP_ADAPT}}%"></i></div>
-    </div>
-  </div>
-  <p class="note-line">말하는 구간 키, 방어를 아는 공격자 기준 · 말 없는 구간은 세 경우 모두 {{SIL_RANGE}}</p>
+<section class="slide" data-part="4" data-notes="시연 영상입니다. 학습에 쓰지 않은 녹음으로 korea2026을 치는 소리를 만들고, 공격 모델이 소리만 듣고 맞힙니다. KeyGuard를 켜면 같은 입력을 거의 맞히지 못합니다.">
+  <div class="kicker">4 결론 · 시연</div>
+  <video src="demo.mp4" poster="demo_poster.png" controls preload="metadata" style="max-height:620px"></video>
+  <img class="print-only fig" src="demo_poster.png" alt="시연 영상 한 장면" style="max-height:600px;width:auto;align-self:center"><p class="print-only note-line" style="margin-top:12px">시연 영상: docs/demo.mp4</p>
 </section>
 
-<section class="slide" data-notes="시연 영상입니다. 학습에 쓰지 않은 녹음으로 korea2026을 치는 소리를 만들고, 공격 모델이 소리만 듣고 맞힙니다. KeyGuard를 켜면 같은 입력을 거의 맞히지 못합니다.">
-  <div class="kicker">11 시연</div>
-  <video src="demo.mp4" poster="demo_poster.png" controls preload="metadata"></video>
-  <img class="print-only fig" src="demo_poster.png" alt="시연 영상 한 장면"><p class="print-only lead">시연 영상: docs/demo.mp4</p>
-</section>
-
-<section class="slide" data-notes="한계도 있습니다. 말하면서 몰아 치면 그 구간 말소리가 많이 끊깁니다. 구멍이 생긴 위치로 타이핑 리듬이 드러나는데, 가짜 구멍을 섞어도 공격자가 진짜를 {{DECOY}}% 가려냅니다. 애플 음성 분리와 줌 소음 억제 비교는 실시간 오디오 경로가 필요해서 다음 단계로 남겼습니다. 녹음은 아직 맥북 한 대라, 윈도우 노트북과 기계식 키보드로 넓혀야 합니다.">
-  <div class="kicker">12 한계와 다음</div>
+<section class="slide" data-part="4" data-notes="한계도 있습니다. 말하면서 몰아 치면 그 구간 말소리가 많이 끊깁니다. 구멍이 생긴 위치로 타이핑 리듬이 드러나는데, 가짜 구멍을 섞어도 공격자가 진짜를 {{DECOY}}% 가려냅니다. 애플 음성 분리와 줌 소음 억제 비교는 실시간 오디오 경로가 필요해서 다음 단계로 남겼습니다. 녹음은 아직 맥북 한 대라, 윈도우 노트북과 기계식 키보드로 넓혀야 합니다.">
+  <div class="kicker">4 결론 · 한계와 다음</div>
   <h2>아직 못 막는 것</h2>
   <div class="chips" style="flex-direction:column;align-items:flex-start;gap:16px">
     <span class="chip">말하면서 몰아 칠 때 말소리 손실: 그 구간 ESTOI {{SP_ESTOI_NONE}} → {{SP_ESTOI_H80}}</span>
@@ -248,16 +271,19 @@ body.static .slide .bar i { transition: none; }
   </div>
 </section>
 
-<section class="slide" data-notes="정리하면, 공격은 같은 기종이면 대부분 맞히고, 방어는 키 시각을 아는 쪽이 유리하다는 점을 이용합니다. 말이 없을 때는 찍는 수준까지, 말하는 중에도 한 자릿수까지 막았습니다. 질문 받겠습니다.">
-  <div class="kicker">정리</div>
+<section class="slide" data-part="4" data-notes="정리하겠습니다. 화상회의 녹음만으로, 같은 기종이면 누른 키를 {{M5_CV}}% 맞힐 수 있었습니다. 기존 방어는 소리만 보고 처리해서, 방어를 아는 공격자에게 {{DF_ADAPT}}에서 {{H40_ADAPT}}%가 남았습니다. KeyGuard는 컴퓨터가 이미 아는 키 시각을 써서 말이 없을 때 {{E2E_SIL_ADAPT}}%, 말하는 중에도 {{E2E_SP_ADAPT}}%까지 낮췄습니다. 대가는 말하면서 칠 때 말소리가 조금씩 끊기는 것입니다. 질문 받겠습니다.">
+  <div class="kicker">4 결론</div>
   <h2>소리를 추측하지 말고, 시각을 쓴다</h2>
   <div class="row">
-    <div class="col stat"><div class="n accent">{{M5_CV}}%</div><div class="l">공격 (같은 기종)</div></div>
-    <div class="col stat"><div class="n">{{E2E_SIL_ADAPT}}%</div><div class="l">KeyGuard, 말 없을 때<br>(방어를 아는 공격자)</div></div>
+    <div class="col stat"><div class="n warn">{{M5_CV}}%</div><div class="l">문제: 같은 기종이면<br>소리만으로 맞히는 비율</div></div>
+    <div class="col stat"><div class="n accent">{{E2E_SIL_ADAPT}}%</div><div class="l">KeyGuard, 말 없을 때<br>(방어를 아는 공격자)</div></div>
     <div class="col stat"><div class="n">{{E2E_SP_ADAPT}}%</div><div class="l">KeyGuard, 말하면서 칠 때<br>(대신 말소리 일부 끊김)</div></div>
   </div>
-  <p class="qa" style="margin-top:auto;margin-bottom:60px">Q&amp;A</p>
-  <div class="footer"><span>코드 · 데이터 처리 · 실험 재현: github.com/{{REPO}}</span><span>{{AUTHOR}}</span></div>
+  <p class="note-line">기존 방어는 방어를 아는 공격자에게 {{DF_ADAPT}}~{{H40_ADAPT}}% · KeyGuard는 키 시각으로 찍기(2.8%) 근처까지</p>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto;margin-bottom:44px">
+    <p class="qa">Q&amp;A</p>
+    <p style="font:500 20px/1.6 var(--mono);color:var(--ink-2);text-align:right">{{AUTHOR}}<br>코드 · 데이터 처리 · 실험 재현: github.com/{{REPO}}</p>
+  </div>
 </section>
 
 </div></div>
@@ -273,7 +299,16 @@ body.static .slide .bar i { transition: none; }
   const still = location.search.includes("static") || matchMedia("print").matches;
   if (still) document.body.classList.add("static");
   let i = Math.max(0, Math.min(slides.length - 1, parseInt(location.hash.slice(1) || "1", 10) - 1));
-  const title = s => (s.querySelector("h1,h2")?.textContent || "").trim();
+  const title = s => (s.querySelector("h1,h2")?.textContent || s.querySelector(".kicker")?.textContent || "").trim();
+  const PARTS = ["문제 정의", "기존 시도와 한계", "방법론", "결론"];
+  slides.forEach(s => {
+    const p = +s.dataset.part || 0;
+    if (!p) return;
+    const d = document.createElement("div");
+    d.className = "parts";
+    d.innerHTML = PARTS.map((t, k) => `<span class="${k + 1 === p ? "on" : k + 1 < p ? "done" : ""}">${k + 1} ${t}</span>`).join("");
+    s.appendChild(d);
+  });
   function fit() {
     const k = Math.min(innerWidth / 1600, innerHeight / 900);
     deck.style.transform = `scale(${k})`;

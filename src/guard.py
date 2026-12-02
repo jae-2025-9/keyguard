@@ -235,15 +235,15 @@ def save_session(out_dir, rec, sr, D, stats, cfg, devices):
     sf.write(out_dir / "raw.wav", raw[:n], sr, subtype="FLOAT")
     sf.write(out_dir / "guarded.wav", out[:n], sr, subtype="FLOAT")
     rows, open_ = [], {}
-    for kind, idx, name in rec["ev"]:  # 같은 키의 누름·뗌을 짝짓는다
+    for kind, idx, name, spk in rec["ev"]:  # 같은 키의 누름·뗌을 짝짓는다
         if kind == "down":
             open_[name] = len(rows)
-            rows.append([name, idx / sr, ""])
+            rows.append([name, idx / sr, "", spk])
         elif name in open_:
             rows[open_.pop(name)][2] = idx / sr
     with open(out_dir / "keys.csv", "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["key", "t_down", "t_up"])
+        w.writerow(["key", "t_down", "t_up", "speaking"])
         w.writerows(rows)
     meta = {"sr": sr, "seconds": n / sr, "mode": cfg.mode, "delay_ms": cfg.delay_ms, "hole_ms": cfg.hole_ms,
             "hang_ms": cfg.hang_ms, "xruns": rec["xruns"], "keys": stats.keys,
@@ -292,8 +292,10 @@ def run_live(cfg, in_device=None, out_device=None, block=256, save=None):
             kind, st, name = pending.get_nowait()
             idx = int(anchors[-1][1] + (st - anchors[-1][0]) * sr)
             (g.key_down if kind == "down" else g.key_up)(idx)
-            if rec is not None:
-                rec["ev"].append((kind, idx, name))
+            if rec is not None:  # 누름이면 그때 '말하는 중'으로 판정했는지도 남긴다
+                d = g.stats.decisions
+                spk = int(d[-1][1]) if kind == "down" and d and d[-1][0] == idx else ""
+                rec["ev"].append((kind, idx, name, spk))
         x = indata[:, 0].copy()
         if vad is not None:
             try:
