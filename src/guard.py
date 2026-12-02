@@ -266,7 +266,15 @@ def run_live(cfg, in_device=None, out_device=None, block=256, save=None):
     if in_device:
         cands = [i for i, d in enumerate(sd.query_devices()) if in_device.lower() in d["name"].lower() and d["max_input_channels"] > 0]
         in_dev = cands[0] if cands else None
-    sr = int(sd.query_devices(in_dev if in_dev is not None else sd.default.device[0])["default_samplerate"])
+    in_idx = in_dev if in_dev is not None else sd.default.device[0]
+    sr = int(sd.query_devices(in_idx)["default_samplerate"])
+    try:  # 화상회의 앱 표준인 48kHz를 먼저 쓴다(맥북 마이크 기본값은 96kHz라 그대로 두면 가상 마이크까지 96kHz로 바뀜)
+        sd.check_input_settings(device=in_idx, samplerate=48000, channels=1, dtype="float32")
+        if out_dev is not None:
+            sd.check_output_settings(device=out_dev, samplerate=48000, channels=1, dtype="float32")
+        sr = 48000
+    except Exception:
+        pass
     cfg.sr = sr
     vad = SpeechDetector(sr) if cfg.mode == "auto" else None
     g = Guard(cfg, vad, on_warn=lambda m: print(f"\n[경고] {m}", flush=True))
