@@ -2,6 +2,7 @@
 
     .venv/bin/python -I docs/build_docs.py            # 채우기만
     .venv/bin/python -I docs/build_docs.py --pdf      # 백업 PDF(docs/KeyGuard_발표.pdf)도 만든다
+    .venv/bin/python -I docs/build_docs.py --pptx     # 화면 그대로인 PPT(docs/KeyGuard_발표.pptx, 노트·영상 포함)도 만든다
 """
 import argparse
 import base64
@@ -9,6 +10,7 @@ import json
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -145,6 +147,7 @@ def fill(text, v):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdf", action="store_true")
+    ap.add_argument("--pptx", action="store_true", help="화면 그대로 찍은 PPT(발표자 노트·15장 영상 포함)도 만든다")
     a = ap.parse_args()
     v = values()
     html = fill((DOCS / "deck.template.html").read_text(), v)
@@ -163,26 +166,77 @@ def main():
             html = html.replace(f'src="{name}"', f'src="{uri}"').replace(f'poster="{name}"', f'poster="{uri}"')
     (DOCS / "index.html").write_text(html)
     print("채움:", ", ".join(f"{k}={v[k]}" for k in ["M5_CV", "Z2M", "EQ_CV", "E2E_SIL_ADAPT", "E2E_SP_ADAPT", "E2E_MODE"]))
-    if a.pdf:
-        make_pdf(DOCS / "index.html", DOCS / "KeyGuard_발표.pdf", n_slides=html.count('<section class="slide"'))
+    n_slides = html.count('<section class="slide"')
+    if a.pdf or a.pptx:
+        with tempfile.TemporaryDirectory() as tmp:
+            shots = shoot(DOCS / "index.html", n_slides, Path(tmp))
+            if a.pdf:
+                make_pdf(shots, DOCS / "KeyGuard_발표.pdf")
+            if a.pptx:
+                make_pptx(shots, html, DOCS / "KeyGuard_발표.pptx")
 
 
-def make_pdf(html_path, pdf, n_slides):
-    """장마다 화면 그대로(움직임 끈 ?static, 2배 해상도) 찍어 PDF로 묶는다. 인쇄 경로는 그림을 빠뜨려서 쓰지 않는다."""
-    import tempfile
-
-    from PIL import Image
+def shoot(html_path, n_slides, tmp):
+    """장마다 화면 그대로(움직임 끈 ?static, 1600×900의 2배 해상도) 찍는다. 인쇄 경로는 그림을 빠뜨려서 쓰지 않는다."""
     chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    pages = []
-    with tempfile.TemporaryDirectory() as tmp:
-        for n in range(1, n_slides + 1):
-            png = Path(tmp) / f"s{n:02d}.png"
-            subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--window-size=1600,900",
-                            "--force-device-scale-factor=2", "--virtual-time-budget=2500", f"--screenshot={png}",
-                            html_path.as_uri() + f"?static#{n}"], check=True, capture_output=True)
-            pages.append(Image.open(png).convert("RGB"))
-        pages[0].save(pdf, save_all=True, append_images=pages[1:], resolution=200, quality=90)
+    shots = []
+    for n in range(1, n_slides + 1):
+        png = tmp / f"s{n:02d}.png"
+        subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--window-size=1600,900",
+                        "--force-device-scale-factor=2", "--virtual-time-budget=2500", f"--screenshot={png}",
+                        html_path.as_uri() + f"?static#{n}"], check=True, capture_output=True)
+        shots.append(png)
+    return shots
+
+
+def make_pdf(shots, pdf):
+    from PIL import Image
+    pages = [Image.open(p).convert("RGB") for p in shots]
+    pages[0].save(pdf, save_all=True, append_images=pages[1:], resolution=200, quality=90)
     print(pdf, f"{len(pages)}쪽")
+
+
+def video_rect(png):
+    """정지 화면에서 영상 포스터가 그려진 자리(검정 영상 상자 안, 좌우 검정 띠를 뺀 곳)를 화면 비율로 찾는다."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(png).convert("RGB")).astype(int)
+    black = a.sum(2) == 0
+    ys, xs = np.where(black)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    cols = black[y0:y1, x0:x1].mean(0) < 0.95  # 포스터가 그려진 열
+    px0, px1 = x0 + int(np.argmax(cols)), x1 - int(np.argmax(cols[::-1]))
+    h, w = black.shape
+    return px0 / w, y0 / h, (px1 - px0) / w, (y1 - y0) / h
+
+
+def make_pptx(shots, html, out):
+    """화면과 똑같은 PPT: 장마다 찍은 화면을 꽉 채우고, 발표자 노트를 노트 칸에, 영상 장에는 실제 동영상을 포스터 자리에 겹친다.
+    글자는 그림이라 PPT에서 고칠 수 없다. 고칠 때는 deck.template.html을 고치고 다시 만든다."""
+    import html as h
+    from pptx import Presentation
+    from pptx.util import Emu
+    notes = [h.unescape(n) for n in re.findall(r'<section class="slide"[^>]*?data-notes="([^"]*)"', html)]
+    sections = re.findall(r'<section class="slide".*?</section>', html, re.S)
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Emu(12192000), Emu(6858000)  # 16:9, 13.333×7.5in
+    W, H = prs.slide_width, prs.slide_height
+    for i, png in enumerate(shots):
+        s = prs.slides.add_slide(prs.slide_layouts[6])
+        s.shapes.add_picture(str(png), 0, 0, W, H)
+        if i < len(sections) and "<video" in sections[i] and (DOCS / "demo.mp4").exists():
+            fx, fy, fw, fh = video_rect(png)
+            crop = png.with_name(png.stem + "_poster.png")
+            from PIL import Image
+            im = Image.open(png)
+            im.crop((round(fx * im.width), round(fy * im.height), round((fx + fw) * im.width),
+                     round((fy + fh) * im.height))).save(crop)
+            s.shapes.add_movie(str(DOCS / "demo.mp4"), int(fx * W), int(fy * H), int(fw * W), int(fh * H),
+                               poster_frame_image=str(crop), mime_type="video/mp4")
+        if i < len(notes):
+            s.notes_slide.notes_text_frame.text = notes[i]
+    prs.save(out)
+    print(out, f"{len(shots)}장")
 
 
 if __name__ == "__main__":

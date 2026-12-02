@@ -7,6 +7,7 @@
 
 - 발표자료 (단일 오프라인 HTML, 영상 내장): [`docs/index.html`](docs/index.html)
 - 백업 PDF: [`docs/KeyGuard_발표.pdf`](docs/KeyGuard_발표.pdf)
+- PPT (화면 그대로, 발표자 노트·시연 영상 포함): [`docs/KeyGuard_발표.pptx`](docs/KeyGuard_발표.pptx)
 - 시연 영상: [`docs/demo.mp4`](docs/demo.mp4)
 
 ## 핵심 요약
