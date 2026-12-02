@@ -6,6 +6,8 @@
     맥:     BlackHole 2ch 설치 →  python src/guard.py live --out-device "BlackHole"
     윈도우: VB-CABLE 설치     →  python src\\guard.py live --out-device "CABLE Input"
     파일:   python src/guard.py file 녹음.wav 녹음.keys.csv 결과.wav   (record.py 녹음을 그대로 처리)
+    시험:   python src/guard.py live --out-device "BlackHole" --save results/live1
+            → python src/live_check.py results/live1   (실제 장치에서 키 소리가 제때 지워졌는지 판정)
 
 두 모드를 자동으로 고른다(음성 구간 검출은 Silero VAD, 키 소리를 말로 착각하지 않음).
 - 말이 없을 때: 타이핑하는 동안 소리를 통째로 배경 잡음으로 바꾼다. 공격 정확도가 찍기 수준까지 떨어진다.
@@ -15,6 +17,7 @@
 """
 import argparse
 import csv
+import json
 import queue
 import sys
 import threading
@@ -221,7 +224,35 @@ def run_file(inp, keys_csv, out, cfg, use_vad=True, block=256, event_latency_ms=
     return g.stats
 
 
-def run_live(cfg, in_device=None, out_device=None, block=256):
+def save_session(out_dir, rec, sr, D, stats, cfg, devices):
+    """실시간 시험 기록 저장: 마이크 원본(raw.wav), 내보낸 소리(guarded.wav, 지연을 빼서 원본과 시각을 맞춤), 키 기록(keys.csv)."""
+    import soundfile as sf
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    raw = np.concatenate(rec["raw"]) if rec["raw"] else np.zeros(0, np.float32)
+    out = np.concatenate(rec["out"])[D:] if rec["out"] else np.zeros(0, np.float32)
+    n = min(len(raw), len(out))
+    sf.write(out_dir / "raw.wav", raw[:n], sr, subtype="FLOAT")
+    sf.write(out_dir / "guarded.wav", out[:n], sr, subtype="FLOAT")
+    rows, open_ = [], {}
+    for kind, idx, name in rec["ev"]:  # 같은 키의 누름·뗌을 짝짓는다
+        if kind == "down":
+            open_[name] = len(rows)
+            rows.append([name, idx / sr, ""])
+        elif name in open_:
+            rows[open_.pop(name)][2] = idx / sr
+    with open(out_dir / "keys.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["key", "t_down", "t_up"])
+        w.writerows(rows)
+    meta = {"sr": sr, "seconds": n / sr, "mode": cfg.mode, "delay_ms": cfg.delay_ms, "hole_ms": cfg.hole_ms,
+            "hang_ms": cfg.hang_ms, "xruns": rec["xruns"], "keys": stats.keys,
+            "keys_while_speaking": stats.keys_while_speaking, "warnings": len(stats.warnings), "devices": devices}
+    (out_dir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2))
+    return out_dir
+
+
+def run_live(cfg, in_device=None, out_device=None, block=256, save=None):
     import sounddevice as sd
     from pynput import keyboard
 
@@ -243,6 +274,7 @@ def run_live(cfg, in_device=None, out_device=None, block=256):
     vq = queue.Queue(maxsize=200)
     anchors = [(0.0, 0)]
     pending = queue.Queue()
+    rec = {"raw": [], "out": [], "ev": [], "xruns": 0} if save else None
 
     def vad_worker():  # VAD는 오디오 콜백 밖에서 돌린다(콜백이 밀리면 소리가 끊김)
         while True:
@@ -257,16 +289,24 @@ def run_live(cfg, in_device=None, out_device=None, block=256):
     def cb(indata, outdata, frames, t, status):
         anchors[-1] = (t.inputBufferAdcTime, g.n_in)
         while not pending.empty():
-            kind, st = pending.get_nowait()
+            kind, st, name = pending.get_nowait()
             idx = int(anchors[-1][1] + (st - anchors[-1][0]) * sr)
             (g.key_down if kind == "down" else g.key_up)(idx)
+            if rec is not None:
+                rec["ev"].append((kind, idx, name))
         x = indata[:, 0].copy()
         if vad is not None:
             try:
                 vq.put_nowait(x)
             except queue.Full:
                 pass
-        outdata[:] = g.feed(x)[:, None]
+        y = g.feed(x)
+        outdata[:] = y[:, None]
+        if rec is not None:
+            rec["raw"].append(x)
+            rec["out"].append(y)
+            if status:  # 입력 넘침·출력 모자람(소리 끊김)
+                rec["xruns"] += 1
 
     stream = sd.Stream(samplerate=sr, blocksize=block, channels=(1, 1), dtype="float32",
                        device=(in_dev, out_dev), callback=cb, latency="low")
@@ -277,13 +317,15 @@ def run_live(cfg, in_device=None, out_device=None, block=256):
         if name in held:  # 꾹 누를 때 반복 입력 무시
             return
         held.add(name)
-        pending.put(("down", stream.time))
+        pending.put(("down", stream.time, name))
 
     def on_release(k):
-        held.discard(str(k))
-        pending.put(("up", stream.time))
+        name = str(k)
+        held.discard(name)
+        pending.put(("up", stream.time, name))
 
-    print(f"KeyGuard 실행 중  입력: {sd.query_devices(stream.device[0])['name']}  →  출력: {sd.query_devices(stream.device[1])['name']}")
+    devices = {"in": sd.query_devices(stream.device[0])["name"], "out": sd.query_devices(stream.device[1])["name"]}
+    print(f"KeyGuard 실행 중  입력: {devices['in']}  →  출력: {devices['out']}")
     print(f"모드 {cfg.mode}, 지연 {cfg.delay_ms:.0f}ms. 회의 앱의 마이크를 출력 장치로 고르세요. Ctrl+C로 종료.")
     with stream, keyboard.Listener(on_press=on_press, on_release=on_release):
         try:
@@ -295,6 +337,9 @@ def run_live(cfg, in_device=None, out_device=None, block=256):
         except KeyboardInterrupt:
             print("\n종료")
     vq.put(None)
+    if rec is not None:
+        d = save_session(save, rec, sr, g.D, g.stats, cfg, devices)
+        print(f"저장: {d}  (raw.wav, guarded.wav, keys.csv, meta.json)  확인: python src/live_check.py {d}")
 
 
 def main():
@@ -309,6 +354,7 @@ def main():
         if name == "live":
             p.add_argument("--in-device", default=None, help="입력 장치 이름 일부(기본: 시스템 마이크)")
             p.add_argument("--out-device", default=None, help="출력 장치 이름 일부(가상 마이크)")
+            p.add_argument("--save", type=Path, default=None, help="시험용: 마이크 원본·내보낸 소리·키 기록을 이 폴더에 저장")
         else:
             p.add_argument("input", type=Path)
             p.add_argument("keys", type=Path)
@@ -317,7 +363,7 @@ def main():
     a = ap.parse_args()
     cfg = Config(delay_ms=a.delay, hole_ms=a.hole, hang_ms=a.hang, mode=a.mode)
     if a.cmd == "live":
-        run_live(cfg, a.in_device, a.out_device)
+        run_live(cfg, a.in_device, a.out_device, save=a.save)
     else:
         s = run_file(a.input, a.keys, a.output, cfg, event_latency_ms=a.latency)
         print(f"{a.output}: 키 {s.keys}타 (말하면서 {s.keys_while_speaking}타), 지운 비율 {s.muted / max(s.total, 1) * 100:.1f}%, 경고 {len(s.warnings)}번")

@@ -20,6 +20,28 @@ from segment import AFTER, BEFORE, KEYS, SR, cut  # noqa: E402
 HOP = int(0.005 * SR)
 
 
+def envelope(y, sr=SR):
+    """1ms 이동 RMS 포락선."""
+    w = max(int(0.001 * sr), 1)
+    return np.sqrt(np.convolve(np.asarray(y, np.float64) ** 2, np.ones(w) / w, mode="same"))
+
+
+def onset_fine(env, t, bg, sr=SR, frac=0.05, look=0.06, max_back=0.03):
+    """시각 t(초) ±look 안의 가장 큰 봉우리에서 거슬러 올라가, 포락선이 배경→봉우리의 frac를 처음 넘는 샘플.
+
+    소리가 들리기 시작하는 시점이다. 20ms 창 RMS(refine)는 창 길이 탓에 시작을 몇 ms 이르게 잡는다
+    (합성 클릭에서 −5ms, 이 방법은 1ms 안). 키 창을 자를 때는 refine을, 시차를 잴 때는 이것을 쓴다.
+    """
+    a, b = max(int((t - look) * sr), 0), min(int((t + look) * sr), len(env))
+    e = env[a:b]
+    p = int(np.argmax(e))
+    thr = bg + frac * (e[p] - bg)
+    q = p
+    while q > 0 and e[q - 1] > thr and p - q < int(max_back * sr):
+        q -= 1
+    return a + q
+
+
 def refine(rms, t, look_back=0.15, look_ahead=0.04):
     """기록 시각 t(초) 근처에서 가장 큰 에너지 봉우리를 찾고, 그 앞에서 소리가 오르기 시작한 샘플을 돌려준다."""
     a = max(int((t - look_back) / 0.005), 0)

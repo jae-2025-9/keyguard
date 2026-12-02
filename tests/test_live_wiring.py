@@ -26,7 +26,7 @@ class FakeTime:
 
 
 def make_fakes(x, key_events):
-    """x: 마이크로 들어올 소리. key_events: [(초, 'down'|'up')]."""
+    """x: 마이크로 들어올 소리. key_events: [(초, 'down'|'up')]. 키는 모두 같은 키 'k'로 친다."""
     state = {"listener": None, "done": threading.Event(), "now": 0.0, "out": []}
 
     class Stream:
@@ -49,7 +49,7 @@ def make_fakes(x, key_events):
                     while k < len(ev) and ev[k][0] <= t:  # 이 블록 전에 일어난 키 이벤트
                         state["now"] = ev[k][0]
                         lst = state["listener"]
-                        (lst.on_press if ev[k][1] == "down" else lst.on_release)(object())
+                        (lst.on_press if ev[k][1] == "down" else lst.on_release)("k")
                         k += 1
                     state["now"] = t
                     out = np.zeros((BLOCK, 1), np.float32)
@@ -109,3 +109,38 @@ def test_run_live_end_to_end(monkeypatch):
     assert changed[a:b].mean() > 0.99, changed[a:b].mean()
     assert not changed[: a - BLOCK].any()
     assert not changed[b + BLOCK:].any()
+
+
+def click(x, t, amp):
+    """키 소리 흉내: t초에 시작해 25ms 동안 잦아드는 잡음."""
+    i, n = int(t * SR), int(0.025 * SR)
+    x[i:i + n] += (np.random.default_rng(int(t * 1000)).normal(0, amp, n) * np.exp(-np.arange(n) / (n / 4))).astype(np.float32)
+
+
+def test_run_live_save_and_check(monkeypatch, tmp_path):
+    """--save 기록을 live_check가 읽어 '키 소리가 지워졌다'고 판정하는지."""
+    rng = np.random.default_rng(0)
+    x = rng.normal(0, 0.003, SR * 8).astype(np.float32)
+    keys = []
+    for i in range(24):
+        t = 1.0 + i * 0.25
+        keys += [(t, "down"), (t + 0.08, "up")]
+        click(x, t + 0.003, 0.3)      # 소리는 이벤트보다 3ms 늦게 시작
+        click(x, t + 0.083, 0.15)
+    sd, keyboard, state = make_fakes(x, keys)
+    monkeypatch.setitem(sys.modules, "sounddevice", sd)
+    monkeypatch.setitem(sys.modules, "pynput", types.SimpleNamespace(keyboard=keyboard))
+    monkeypatch.setitem(sys.modules, "pynput.keyboard", keyboard)
+
+    def fake_sleep(_):
+        if state["done"].wait(timeout=60):
+            raise KeyboardInterrupt
+    monkeypatch.setattr(G.time, "sleep", fake_sleep)
+
+    G.run_live(G.Config(mode="auto"), out_device="BlackHole", save=tmp_path / "s")
+    import live_check
+    res = live_check.analyze(tmp_path / "s")
+    assert res["keys_logged"] == 24 and res["keys_heard"] == 24, res
+    assert res["press_erased"] == 1.0 and res["release_erased"] == 1.0, res
+    assert -10 < res["lag_ms_median"] < 5, res
+    assert res["xruns"] == 0 and res["pass"], res

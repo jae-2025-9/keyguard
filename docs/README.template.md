@@ -33,7 +33,7 @@
 
 ### 방어
 
-키 이벤트(pynput)와 실제 소리 시작의 차이는 중앙값 {{LAG}}ms(10–90%: {{LAG10}}~{{LAG90}}ms)다. 방어하는 쪽은 소리를 추측할 필요 없이 언제 눌렀는지 안다.
+키 이벤트(pynput)는 실제 소리보다 먼저 온다. 소리가 들리기 시작하는 곳(1ms 포락선이 배경에서 봉우리까지의 5%를 넘는 곳)과 비교하면 중앙 {{LAG_ABS}}ms 먼저다(이벤트 − 소리 시작 10–90%: {{LAG10}}~{{LAG90}}ms). 가장 늦게 온 이벤트도 소리보다 {{LAGMAX}}ms 늦어, KeyGuard가 누름 30ms 앞부터 지우는 여유 안에 든다. 방어하는 쪽은 소리를 추측할 필요 없이 언제 눌렀는지 안다.
 
 방어는 반드시 **방어를 아는 공격자**(지워진 소리로 다시 학습)로 잰다. 모르는 공격자는 쉽게 속는다.
 
@@ -80,6 +80,14 @@
 .venv/bin/python src/guard.py file 녹음.wav 녹음.keys.csv 결과.wav
 ```
 
+실제 장치 시험: `--save`를 붙여 1~2분 치고(말 없이 한 번, 말하면서 한 번) Ctrl+C로 끝낸 뒤 판정한다.
+마이크 원본과 내보낸 소리를 키마다 비교해 누른·뗀 소리가 지워졌는지, 키 이벤트 시차, 소리 끊김을 센다.
+
+```bash
+.venv/bin/python src/guard.py live --out-device "BlackHole" --save results/live1
+.venv/bin/python src/live_check.py results/live1
+```
+
 옵션: `--mode auto|mute|holes|off`, `--hole 80`(말하는 중 구멍 ms), `--hang 250`(마지막 키 뒤 더 지우는 ms), `--delay 60`(출력 지연 ms).
 
 ## 재현
@@ -113,7 +121,7 @@ git clone https://github.com/JBFH-Dev/Keystroke-Datasets data/harrison
 | `src/equalize.py` | 공개 데이터 배경 누설 제거 |
 | `src/defense_ops.py`, `defend*.py`, `tradeoff_*.py` | 방어 연산과 맞바꿈 실험 |
 | `src/vad_check.py`, `decoy_holes.py` | VAD 비교, 가짜 구멍 실험 |
-| `src/guard.py` | KeyGuard 프로그램(실시간·파일) |
+| `src/guard.py`, `live_check.py` | KeyGuard 프로그램(실시간·파일), 실제 장치 시험 판정 |
 | `src/e2e_eval.py` | 실제 녹음으로 끝에서 끝까지 검증 |
 | `src/lag_stats.py` | 키 이벤트와 실제 소리 시작의 시차 |
 | `src/demo_video.py` | 시연 영상 |

@@ -123,7 +123,7 @@ body.static .slide .bar i { transition: none; }
     <div class="col stat"><div class="n">{{ZOOM_CV}}%</div><div class="l">공개 데이터 줌 녹음<br>(논문 93%)</div></div>
     <div class="col stat"><div class="n">{{M5_TOP5}}%</div><div class="l">M5 Pro, 상위 5개 후보 안에 정답</div></div>
   </div>
-  <p class="note-line">녹음 도구: 누른 시각·뗀 시각을 함께 기록 · 윈도우·맥 공통 · 키 이벤트와 실제 소리 시작 차이 중앙 {{LAG}}ms</p>
+  <p class="note-line">녹음 도구: 누른 시각·뗀 시각을 함께 기록 · 윈도우·맥 공통 · 키 이벤트가 실제 소리보다 중앙 {{LAG_ABS}}ms 먼저 옴</p>
 </section>
 
 <section class="slide" data-notes="공격에도 약점이 있습니다. 같은 키보드라도 녹음 경로가 폰에서 줌으로 바뀌면 6%로 무너지고, 다른 맥북으로 바꾸면 거의 찍는 수준입니다. 그래서 실제 공격자는 피해자와 같은 기종으로 학습해야 하는데, 맥북은 기종이 몇 개 안 돼서 오히려 쉽습니다.">
@@ -147,7 +147,7 @@ body.static .slide .bar i { transition: none; }
   <p class="note-line">직접 녹음은 36개 키를 섞어 한 번에 녹음 → 배경만으로 {{M5_BG}}% (찍기 2.8%)</p>
 </section>
 
-<section class="slide" data-notes="방어의 핵심 아이디어는 하나입니다. 공격자는 소리만 듣고 추측해야 하지만, 내 컴퓨터는 내가 언제 키를 눌렀는지 정확히 압니다. 실측해 보니 키보드 이벤트 시각과 실제 소리 시작이 중앙값 {{LAG}}밀리초 차이였습니다. 그래서 마이크와 줌 사이에 끼어, 그 시각의 소리만 지우고 가상 마이크로 넘깁니다.">
+<section class="slide" data-notes="방어의 핵심 아이디어는 하나입니다. 공격자는 소리만 듣고 추측해야 하지만, 내 컴퓨터는 내가 언제 키를 눌렀는지 정확히 압니다. 실측해 보니 키보드 이벤트가 실제 소리보다 중앙값 {{LAG_ABS}}밀리초 먼저 옵니다. 가장 늦은 경우도 {{LAGMAX}}밀리초 늦는 정도라, 누르기 30밀리초 앞부터 지우면 다 덮입니다. 그래서 마이크와 줌 사이에 끼어, 그 시각의 소리만 지우고 가상 마이크로 넘깁니다.">
   <div class="kicker">05 방어 아이디어</div>
   <h2>공격자는 추측하고, 내 컴퓨터는 안다</h2>
   <div class="flow">
@@ -157,7 +157,7 @@ body.static .slide .bar i { transition: none; }
     <div class="node">줌 · 디스코드</div>
   </div>
   <div class="row" style="margin-top:56px">
-    <div class="col stat"><div class="n accent">{{LAG}}ms</div><div class="l">키 이벤트와 실제 소리 시작 차이(중앙)<br>10–90%: {{LAG10}}~{{LAG90}}ms</div></div>
+    <div class="col stat"><div class="n accent">{{LAG_ABS}}ms</div><div class="l">키 이벤트가 실제 소리보다 먼저 옴(중앙)<br>가장 늦은 이벤트도 {{LAGMAX}}ms 늦음 → 30ms 앞부터 지움</div></div>
     <div class="col stat"><div class="n">60ms</div><div class="l">출력 지연. 이벤트가 늦게 와도<br>소리가 나가기 전에 지운다</div></div>
   </div>
 </section>

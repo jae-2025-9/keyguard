@@ -57,6 +57,7 @@ def values():
         "ZOOM_BG": pct(j("zoom_bgonly_cv.json")["top1"], 0),
         "M5_BG": pct(j("m5pro_bgonly_cv.json")["top1"]),
         "LAG": f"{lag['lag_ms_median']:.1f}", "LAG10": f"{lag['lag_ms_p10']:.1f}", "LAG90": f"{lag['lag_ms_p90']:.1f}",
+        "LAG_ABS": f"{abs(lag['lag_ms_median']):.1f}", "LAGMAX": f"{lag['lag_ms_max']:.1f}",
         "HOLD": f"{lag['hold_ms_median']:.0f}",
         "H40_NAIVE": pct(l40["naive_top1"]), "H40_ADAPT": pct(l40["adaptive_top1"]),
         "DF_NAIVE": pct(atk["deepfilter"]["naive_top1"]), "DF_ADAPT": pct(atk["deepfilter"]["adaptive_top1"]),
