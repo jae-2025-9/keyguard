@@ -107,8 +107,8 @@ def test_run_live_end_to_end(monkeypatch):
 
     G.run_live(G.Config(mode="auto"), out_device="BlackHole")
     y = np.concatenate(state["out"])
-    D = int(0.06 * SR)
-    y = y[D:]                      # 출력은 60ms 늦게 나온다
+    D = int(0.1 * SR)
+    y = y[D:]                      # 출력은 100ms 늦게 나온다(말하는 중 구멍을 신경망으로 채우는 기본 설정)
     x = x[: len(y)]
     changed = np.abs(y - x) > 1e-7
     a, b = int((1.0 - 0.03) * SR), int((1.38 + 0.25) * SR)   # 첫 누름−30ms ~ 마지막 뗌+250ms

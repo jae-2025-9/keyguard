@@ -1,0 +1,16 @@
+{
+  "seconds": 28.838666666666665,
+  "keys": 129,
+  "keys_while_speaking": 98,
+  "decoys": 98,
+  "xruns": 0,
+  "xrun_at": [],
+  "df_miss": 0,
+  "talk_fill": "dfhole",
+  "devices": {
+    "in": "MacBook Pro 마이크",
+    "out": "BlackHole 2ch"
+  },
+  "sr": 48000,
+  "df_miss_ms": 0.0
+}

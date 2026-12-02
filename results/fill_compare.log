@@ -1,0 +1,34 @@
+말소리 1/40말소리 2/40말소리 3/40말소리 4/40말소리 5/40말소리 6/40말소리 7/40말소리 8/40말소리 9/40말소리 10/40말소리 11/40말소리 12/40말소리 13/40말소리 14/40말소리 15/40말소리 16/40말소리 17/40말소리 18/40말소리 19/40말소리 20/40말소리 21/40말소리 22/40말소리 23/40말소리 24/40말소리 25/40말소리 26/40말소리 27/40말소리 28/40말소리 29/40말소리 30/40말소리 31/40말소리 32/40말소리 33/40말소리 34/40말소리 35/40말소리 36/40말소리 37/40말소리 38/40말소리 39/40말소리 40/40
+말소리 끝 103초
+  none    ESTOI 0.709  PESQ 1.14  PLCMOS 2.97  DNSMOS 1.90
+  noise   ESTOI 0.282  PESQ 1.04  PLCMOS 2.50  DNSMOS 1.75
+  plc     ESTOI 0.298  PESQ 1.07  PLCMOS 2.48  DNSMOS 1.92
+  dfhole  ESTOI 0.770  PESQ 1.33  PLCMOS 3.11  DNSMOS 2.64
+  dfhpss  ESTOI 0.550  PESQ 1.10  PLCMOS 2.05  DNSMOS 2.01
+  df      ESTOI 0.826  PESQ 1.90  PLCMOS 4.26  DNSMOS 3.09
+창 0/900창 50/900창 100/900창 150/900창 200/900창 250/900창 300/900창 350/900창 400/900창 450/900창 500/900창 550/900창 600/900창 650/900창 700/900창 750/900창 800/900창 850/900
+창 만들기 끝 196초
+  겹 1 none    naive 0.223 adaptive 0.223  (228초)
+  겹 1 noise   naive 0.050 adaptive 0.073  (261초)
+  겹 1 plc     naive 0.060 adaptive 0.043  (298초)
+  겹 1 dfhole  naive 0.027 adaptive 0.057  (335초)
+  겹 1 dfhpss  naive 0.020 adaptive 0.057  (376초)
+  겹 1 df      naive 0.047 adaptive 0.037  (408초)
+  겹 2 none    naive 0.243 adaptive 0.243  (440초)
+  겹 2 noise   naive 0.037 adaptive 0.067  (473초)
+  겹 2 plc     naive 0.040 adaptive 0.023  (506초)
+  겹 2 dfhole  naive 0.033 adaptive 0.043  (539초)
+  겹 2 dfhpss  naive 0.023 adaptive 0.033  (572초)
+  겹 2 df      naive 0.043 adaptive 0.017  (606초)
+  겹 3 none    naive 0.300 adaptive 0.300  (638초)
+  겹 3 noise   naive 0.030 adaptive 0.043  (675초)
+  겹 3 plc     naive 0.027 adaptive 0.030  (707초)
+  겹 3 dfhole  naive 0.050 adaptive 0.020  (741초)
+  겹 3 dfhpss  naive 0.023 adaptive 0.053  (772초)
+  겹 3 df      naive 0.060 adaptive 0.027  (802초)
+none    naive 0.256  adaptive 0.256
+noise   naive 0.039  adaptive 0.061
+plc     naive 0.042  adaptive 0.032
+dfhole  naive 0.037  adaptive 0.040
+dfhpss  naive 0.022  adaptive 0.048
+df      naive 0.050  adaptive 0.027

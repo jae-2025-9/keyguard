@@ -11,9 +11,13 @@
 
 두 모드를 자동으로 고른다(음성 구간 검출은 Silero VAD, 키 소리를 말로 착각하지 않음).
 - 말이 없을 때: 타이핑하는 동안 소리를 통째로 배경 잡음으로 바꾼다. 공격 정확도가 찍기 수준까지 떨어진다.
-- 말하는 중일 때: 누를 때·뗄 때 80ms씩만 지우고 잡음으로 채운다. 말소리가 조금씩 끊기므로 경고를 띄운다.
+- 말하는 중일 때: 누를 때·뗄 때 80ms 구간 안에서만 신경망 잡음 제거(DeepFilterNet3)로 키 소리를 걷어 내고 말은 남긴다.
+  --decoys(리듬 숨기기)를 켜면 말없이 칠 때 모아 둔 내 키 소리를 가짜 키로 섞고 똑같이 걷어 내,
+  남는 찌꺼기로 타이핑 리듬이 드러나지 않게 한다(말 알아듣기가 조금 준다).
+  (--talk-fill noise면 예전처럼 그 구간을 잡음으로 채운다. 말이 끊겨 들리므로 경고를 띄운다.)
 
-처리는 입력을 --delay ms만큼 늦춰 내보낸다. 키 이벤트가 소리보다 조금 늦게 와도 그 소리가 나가기 전에 지울 수 있게 하는 여유다.
+처리는 입력을 --delay ms만큼 늦춰 내보낸다(신경망을 쓰면 최소 100ms). 키 이벤트가 소리보다 조금 늦게 와도
+그 소리가 나가기 전에 처리할 수 있게 하는 여유다. 장치마다 다른 키 시각 어긋남은 말없이 친 키로 스스로 맞춘다.
 """
 import argparse
 import csv
@@ -41,6 +45,11 @@ class Config:
     mode: str = "auto"          # auto | mute | holes | off
     calibrate: bool = True      # 말 없을 때 친 키로 키 시각과 실제 소리의 어긋남(장치 지연)을 스스로 잰다
     offset_ms: float = 0.0      # 처음 쓸 어긋남(이전 실행에서 잰 값). 키 시각에 더한다
+    talk_fill: str = "dfhole"   # 말하는 중 구멍 채우기: dfhole(구멍 안만 신경망 잡음 제거, 말은 남기고 키 소리만 걷음) | noise
+    decoys: bool = False        # 리듬 숨기기(선택): 말하는 중 내 키 소리 조각을 가짜 키로 섞고 진짜와 똑같이 걷어 낸다(dfhole일 때).
+                                # 진짜·가짜 구별 49%로 타이핑 리듬이 숨지만, 말 알아듣기가 조금 준다(끝에서 끝까지 0.78 → 0.72)
+    decoy_pre_ms: float = 75.0  # 가짜 키 조각: 누름 이만큼 앞부터
+    decoy_post_ms: float = 80.0 #               뗌 이만큼 뒤까지
 
 
 @dataclass
@@ -53,6 +62,8 @@ class Stats:
     decisions: list = field(default_factory=list)  # (누름 샘플 번호, 말하는 중으로 판정했나)
     offset_ms: float = 0.0      # 지금 쓰는 키 시각 보정
     cal_n: int = 0              # 보정에 쓴 키 수
+    df_miss: int = 0            # 말하는 중 구멍에서 신경망 계산이 늦어 잡음으로 채운 표본 수
+    decoys: int = 0             # 섞은 가짜 키 수
 
 
 class SpeechDetector:
@@ -105,7 +116,9 @@ class Guard:
         self.feed_vad = True  # 실시간 모드에선 VAD를 별도 스레드가 먹인다
         self.on_warn = on_warn or (lambda msg: None)
         ms = lambda v: int(v / 1000 * cfg.sr)  # noqa: E731
-        self.D, self.down_pre, self.up_pre = ms(cfg.delay_ms), ms(cfg.down_pre_ms), ms(cfg.up_pre_ms)
+        self.df_on = cfg.talk_fill == "dfhole" and cfg.mode in ("auto", "holes")
+        delay = max(cfg.delay_ms, 100.0) if self.df_on else cfg.delay_ms  # 신경망 조각이 나오기를 기다릴 여유
+        self.D, self.down_pre, self.up_pre = ms(delay), ms(cfg.down_pre_ms), ms(cfg.up_pre_ms)
         self.hole, self.hang, self.hold = ms(cfg.hole_ms), ms(cfg.hang_ms), ms(cfg.speech_hold_ms)
         self.ring = np.zeros(self.D + cfg.sr, np.float32)  # 지연선
         self.n_in = 0           # 지금까지 받은 입력 샘플 수
@@ -123,6 +136,83 @@ class Guard:
         self.cal_pending = []             # 보정에 쓸 후보 누름(보정 전 샘플 번호)
         self.downs = []                   # 최근 누름(겹침 확인용)
         self.cal_lags = []
+        # 말하는 중 구멍(dfhole): 구멍 자리만 신경망 잡음 제거 결과로 바꾼다. 20ms 조각마다 앞 300ms·뒤 40ms를 함께 넣어 계산한다
+        self.holes = []
+        self.CH, self.LA, self.CTX, self.XF = ms(20), ms(40), ms(250), ms(2.5)
+        self.df_buf = np.zeros(len(self.ring), np.float32)
+        self.df_ok = np.zeros(len(self.ring), bool)
+        self.df_req = set()
+        self.df_queue = None      # 실시간에서는 작업 스레드가 계산(start_df_worker), 파일 처리는 그 자리에서 계산
+        # 가짜 키: 말없이 칠 때 앞뒤로 다른 키가 없는 내 키 소리 조각(누름 75ms 앞 ~ 뗌 80ms 뒤)을 뗀 시각과 함께 모아 두고,
+        # 말하면서 칠 때마다 하나씩 0.11~0.26초 뒤 입력에 섞은 뒤 진짜 키와 똑같은 자리에 구멍을 낸다.
+        # 남는 찌꺼기가 같은 키보드 소리라 진짜와 구별되지 않는다. 조각 안에 다른 키 소리가 들어가면 걷히지 않고 새므로 고립된 키만 쓴다
+        self.decoy_on = self.df_on and cfg.decoys
+        self.snips, self.snip_pending = [], []     # snips: (소리, 누르고 있던 표본 수)
+        self.downs_adj = []                         # 최근 누름(실제 소리 위치 기준)
+        self.add_buf = np.zeros(len(self.ring), np.float32)
+        self.SN_PRE, self.SN_POST = ms(cfg.decoy_pre_ms), ms(cfg.decoy_post_ms)
+        if self.df_on:
+            import torch
+            torch.set_num_threads(1)                 # 오디오 콜백과 CPU를 다투지 않게
+            self._df(np.zeros(ms(100), np.float32))  # 모델을 미리 올려 둔다
+
+    def _df(self, x):
+        import defense_ops as DO
+        return DO.deepfilter(x, self.c.sr)
+
+    def start_df_worker(self):
+        self.df_queue = queue.Queue()
+
+        def work():  # 밀린 조각은 이어진 것끼리 묶어 한 번에 계산한다(앞뒤 문맥을 한 번만 넣으므로 빠름)
+            while True:
+                cs = [self.df_queue.get()]
+                while not self.df_queue.empty():
+                    cs.append(self.df_queue.get_nowait())
+                if None in cs:
+                    return
+                cs.sort()
+                run = [cs[0]]
+                for c in cs[1:] + [None]:
+                    if c is not None and c - run[-1] <= self.CH:
+                        run.append(c)
+                        continue
+                    self._df_compute(run[0], run[-1])
+                    if c is not None:
+                        run = [c]
+        threading.Thread(target=work, daemon=True).start()
+
+    def stop_df_worker(self):
+        if self.df_queue is not None:
+            self.df_queue.put(None)
+
+    def _df_compute(self, c, c_last=None):
+        """조각 c부터 c_last까지(20ms씩) 신경망 잡음 제거. 앞 문맥 CTX, 뒤 여유 LA를 붙여 한 번에 계산한다."""
+        c_last = c if c_last is None else c_last
+        L = len(self.ring)
+        lo = max(c - self.CTX, self.n_in - L + self.D + 1, 0)
+        hi = c_last + self.CH + self.LA
+        if lo >= c:
+            return
+        z = self._df(self.ring[np.arange(lo, hi) % L])
+        idx = np.arange(c, c_last + self.CH) % L
+        self.df_buf[idx] = z[c - lo:c_last + self.CH - lo]
+        self.df_ok[idx] = True
+
+    def _df_schedule(self, n_avail, out_start):
+        with self.lock:
+            hs = list(self.holes)
+        for a, b in hs:
+            c = (max(a, out_start) // self.CH) * self.CH
+            while c < b:
+                if c not in self.df_req and c + self.CH + self.LA <= n_avail:
+                    self.df_req.add(c)
+                    if self.df_queue is None:
+                        self._df_compute(c)
+                    else:
+                        self.df_queue.put(c)
+                c += self.CH
+        if len(self.df_req) > 512:
+            self.df_req = {c for c in self.df_req if c > out_start - self.c.sr}
 
     def _quiet(self, i):
         return self.vad is None or i - self.vad.last_speech >= self.hold
@@ -176,19 +266,59 @@ class Guard:
             if self.c.calibrate and self._quiet(i):
                 self.cal_pending.append(i)
             i = i + self.offset  # 여기부터는 실제 소리 위치 기준
+            self.downs_adj = [d for d in self.downs_adj if d > i - self.c.sr] + [i]
             if spk:
                 self.stats.keys_while_speaking += 1
-                self.spans.append((i - self.down_pre, i + self.hole))
-                if i - self.last_warn > self.c.sr * 5:
+                (self.holes if self.df_on else self.spans).append((i - self.down_pre, i + self.hole))
+                if self.decoy_on and self.snips:
+                    self._decoy(i)
+                if not self.df_on and i - self.last_warn > self.c.sr * 5:  # 잡음으로 채울 때만: 말이 끊겨 들린다
                     self.last_warn = i
                     msg = "말하면서 입력 중: 입력하는 동안 말소리가 조금씩 끊겨 들립니다. 비밀번호는 말을 멈추고 입력하면 가장 안전합니다."
                     self.stats.warnings.append((i / self.c.sr, msg))
                     self.on_warn(msg)
             else:
+                if self.decoy_on and len(self.snips) + len(self.snip_pending) < 60:
+                    self.snip_pending.append({"d": i, "up": None})
                 if self.burst_start is None or i - self.down_pre > self.burst_until:
                     self.burst_start = i - self.down_pre
                 self.burst_until = max(self.burst_until, i + self.hang)
                 self.spans.append((self.burst_start, self.burst_until))
+
+    def _capture_snips(self, avail, L):
+        """뗀 뒤 80ms까지 들어온 조각을 뜬다. 앞 150ms·뗌 뒤 150ms 안에 다른 누름이 있으면 버린다."""
+        keep = []
+        for sp in self.snip_pending:
+            d, up = sp["d"], sp["up"]
+            if up is None:
+                if avail - d < self.c.sr:          # 뗌을 아직 못 받음(1초 넘으면 버림)
+                    keep.append(sp)
+                continue
+            a, b = d - self.SN_PRE, up + self.SN_POST
+            if b > avail:
+                keep.append(sp)
+                continue
+            if a < max(0, avail - L) or any(o != d and d - int(0.15 * self.c.sr) < o < up + int(0.15 * self.c.sr) for o in self.downs_adj):
+                continue
+            x = self.ring[np.arange(a, b) % L].copy()
+            f_in, f_out = int(0.005 * self.c.sr), int(0.01 * self.c.sr)
+            x[:f_in] *= np.linspace(0, 1, f_in)
+            x[-f_out:] *= np.linspace(1, 0, f_out)
+            self.snips.append((x, up - d))
+        self.snip_pending = keep
+
+    def _decoy(self, i):
+        """가짜 키 하나: 조각을 앞으로 들어올 입력 자리에 더하고 진짜 키처럼 누름·뗌 구멍을 낸다(lock 안에서 부름)."""
+        sn, hold = self.snips[int(self.rng.integers(len(self.snips)))]
+        d = i + int(self.rng.uniform(0.11, 0.26) * self.c.sr)
+        start = max(d - self.SN_PRE, self.n_in + self.CH)   # 아직 안 들어온 자리에만 더할 수 있다
+        d = start + self.SN_PRE
+        L = len(self.ring)
+        self.add_buf[np.arange(start, start + len(sn)) % L] += sn
+        up = d + hold                                        # 그 조각을 칠 때 실제로 누르고 있던 시간
+        self.holes.append((d - self.down_pre, d + self.hole))
+        self.holes.append((up - self.up_pre, up - self.up_pre + self.hole))
+        self.stats.decoys += 1
 
     def key_up(self, i):
         if self.c.mode == "off":
@@ -198,8 +328,12 @@ class Guard:
             i = i + self.offset
             if spk:
                 a = i - self.up_pre
-                self.spans.append((a, a + self.hole))
+                (self.holes if self.df_on else self.spans).append((a, a + self.hole))
             else:
+                for sp in reversed(self.snip_pending):  # 조각으로 뜰 누름의 뗀 시각
+                    if sp["up"] is None and sp["d"] < i < sp["d"] + int(0.6 * self.c.sr):
+                        sp["up"] = i
+                        break
                 if self.burst_start is None:
                     self.burst_start = i - self.up_pre
                 self.burst_until = max(self.burst_until, i + self.hang)
@@ -214,7 +348,7 @@ class Guard:
         # (올라갈 땐 천천히, 내려갈 땐 빨리: 잠깐 큰 소리에 끌려가지 않게)
         r = float(np.sqrt(np.mean(x ** 2)) + 1e-9)
         with self.lock:
-            busy = any(a < self.n_in + n and b > self.n_in for a, b in self.spans)
+            busy = any(a < self.n_in + n and b > self.n_in for a, b in self.spans + self.holes)
         speaking = self.vad is not None and self.n_in - self.vad.last_speech < self.hold
         if not busy and not speaking:
             k = 0.002 if r > self.noise_level else 0.05
@@ -222,8 +356,18 @@ class Guard:
         # 지연선에 넣고, D만큼 늦은 구간을 꺼낸다
         L = len(self.ring)
         idx = (self.n_in + np.arange(n)) % L
+        if self.decoy_on:
+            add = self.add_buf[idx]
+            if add.any():
+                x = x + add
+                self.add_buf[idx] = 0
         self.ring[idx] = x
+        if self.snip_pending:
+            self._capture_snips(self.n_in + n, L)
+        self.df_ok[idx] = False                  # 이 자리에 새 소리가 들어왔으니 옛 계산은 무효
         out_start = self.n_in - self.D           # 이번에 내보낼 입력 샘플 번호의 시작
+        if self.df_on and self.holes:
+            self._df_schedule(self.n_in + n, out_start)
         oidx = (out_start + np.arange(n)) % L
         y = self.ring[oidx].copy()
         if out_start < 0:
@@ -238,6 +382,21 @@ class Guard:
                 if b > out_start + n:
                     keep.append((a, b))
             self.spans = keep
+            keep = []
+            for a, b in merge_spans(self.holes):
+                lo, hi = max(a, out_start), min(b, out_start + n)
+                if hi > lo:
+                    pos = np.arange(lo, hi)
+                    ok = self.df_ok[pos % L]
+                    fill = np.where(ok, self.df_buf[pos % L], self.rng.normal(0, self.noise_level, hi - lo)).astype(np.float32)
+                    self.stats.df_miss += int((~ok).sum())   # 계산이 늦은 자리는 잡음(키 소리가 새지 않게)
+                    w = np.clip(np.minimum(pos - a, b - 1 - pos) / max(self.XF, 1), 0, 1)  # 구멍 가장자리 2.5ms만 겹쳐 넘어감
+                    seg = y[lo - out_start:hi - out_start]
+                    y[lo - out_start:hi - out_start] = w * fill + (1 - w) * seg
+                    self.stats.muted += hi - lo
+                if b > out_start + n:
+                    keep.append((a, b))
+            self.holes = keep
         if self.c.calibrate and self.cal_pending:
             with self.lock:
                 self._calibrate(self.n_in + n)
@@ -327,7 +486,8 @@ def save_session(out_dir, rec, sr, D, stats, cfg, devices):
     meta = {"sr": sr, "seconds": n / sr, "mode": cfg.mode, "delay_ms": cfg.delay_ms, "hole_ms": cfg.hole_ms,
             "hang_ms": cfg.hang_ms, "xruns": rec["xruns"], "keys": stats.keys,
             "keys_while_speaking": stats.keys_while_speaking, "warnings": len(stats.warnings), "devices": devices,
-            "offset_ms": round(stats.offset_ms, 1), "cal_n": stats.cal_n, "xrun_at": rec.get("xrun_at", [])}
+            "offset_ms": round(stats.offset_ms, 1), "cal_n": stats.cal_n, "xrun_at": rec.get("xrun_at", []),
+            "talk_fill": cfg.talk_fill, "df_miss": int(getattr(stats, "df_miss", 0)), "decoys": int(getattr(stats, "decoys", 0))}
     (out_dir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2))
     return out_dir
 
@@ -373,6 +533,8 @@ def run_live(cfg, in_device=None, out_device=None, block=256, save=None):
 
     if vad is not None:
         threading.Thread(target=vad_worker, daemon=True).start()
+    if g.df_on:
+        g.start_df_worker()
 
     def cb(indata, outdata, frames, t, status):
         anchors[-1] = (t.inputBufferAdcTime, g.n_in)
@@ -434,6 +596,7 @@ def run_live(cfg, in_device=None, out_device=None, block=256, save=None):
         except KeyboardInterrupt:
             print("\n종료")
     vq.put(None)
+    g.stop_df_worker()
     if g.stats.cal_n >= 5:
         state[state_key] = round(g.stats.offset_ms, 1)
         save_state(state)
@@ -451,6 +614,9 @@ def main():
         p.add_argument("--delay", type=float, default=60.0, help="출력 지연(ms)")
         p.add_argument("--hole", type=float, default=80.0, help="말하는 중 모드 구멍 길이(ms)")
         p.add_argument("--hang", type=float, default=250.0, help="말 없을 때 모드: 마지막 키 뒤 더 지우는 시간(ms)")
+        p.add_argument("--talk-fill", default="dfhole", choices=["dfhole", "noise"],
+                       help="말하는 중 구멍 채우기: dfhole(키 소리만 걷고 말은 남김) | noise(잡음)")
+        p.add_argument("--decoys", action="store_true", help="리듬 숨기기: 내 키 소리로 가짜 키를 섞고 똑같이 걷어 냄")
         if name == "live":
             p.add_argument("--in-device", default=None, help="입력 장치 이름 일부(기본: 시스템 마이크)")
             p.add_argument("--out-device", default=None, help="출력 장치 이름 일부(가상 마이크)")
@@ -461,7 +627,7 @@ def main():
             p.add_argument("output", type=Path)
             p.add_argument("--latency", type=float, default=10.0, help="키 이벤트 도착 지연 흉내(ms)")
     a = ap.parse_args()
-    cfg = Config(delay_ms=a.delay, hole_ms=a.hole, hang_ms=a.hang, mode=a.mode)
+    cfg = Config(delay_ms=a.delay, hole_ms=a.hole, hang_ms=a.hang, mode=a.mode, talk_fill=a.talk_fill, decoys=a.decoys)
     if a.cmd == "live":
         run_live(cfg, a.in_device, a.out_device, save=a.save)
     else:

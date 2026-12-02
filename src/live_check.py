@@ -72,7 +72,7 @@ def analyze(d):
             a = int((u + dev) * SR) - ms(10)
             if seg_rms(raw, a, a + ms(50)) >= AUDIBLE * bg:
                 red = 20 * np.log10(seg_rms(raw, a, a + ms(50)) / max(seg_rms(out, a, a + ms(50)), 1e-9))
-                release.append({"key": r["key"], "t": float(u), "drop_db": float(red)})
+                release.append({"key": r["key"], "t": float(u), "drop_db": float(red), "speaking": r.get("speaking", "")})
 
     erased = lambda xs: float(np.mean([x["drop_db"] >= ERASED_DB for x in xs])) if xs else None  # noqa: E731
     res = {
@@ -89,6 +89,13 @@ def analyze(d):
         "xruns": meta.get("xruns"), "keys_while_speaking": meta.get("keys_while_speaking"),
         "seconds": meta.get("seconds"), "devices": meta.get("devices"), "mode": meta.get("mode"),
         "offset_ms": meta.get("offset_ms"), "cal_n": meta.get("cal_n"), "xrun_at": meta.get("xrun_at"),
+        "talk_fill": meta.get("talk_fill", "noise"), "decoys": meta.get("decoys"),
+        "df_miss_ms": meta.get("df_miss", 0) / meta.get("sr", SR) * 1000 if meta else 0.0,
+        "release_erased_silent": erased([x for x in release if x["speaking"] == "0"]),
+        "speaking_press_drop_db": float(np.median([p["drop_db"] for p in press if p["speaking"] == "1"]))
+        if any(p["speaking"] == "1" for p in press) else None,
+        "speaking_release_drop_db": float(np.median([x["drop_db"] for x in release if x["speaking"] == "1"]))
+        if any(x["speaking"] == "1" for x in release) else None,
     }
     if res["xrun_at"] is None and res["xruns"]:  # 끊김 시각을 남기기 전 기록: 켤 때 붙는 표시까지 섞여 있을 수 있다
         res["xruns_startup"] = res["xruns_running"] = None
@@ -96,8 +103,14 @@ def analyze(d):
         at = res["xrun_at"] or []
         res["xruns_startup"] = sum(t < STARTUP_S for t in at)   # 두 장치가 맞물려 돌기 시작할 때(타이핑 전)
         res["xruns_running"] = (res["xruns"] or 0) - res["xruns_startup"]
-    ok = res["press_erased"] is not None and res["press_erased"] >= 0.95 and (res["release_erased"] or 1) >= 0.9 \
-        and len(press) >= 20
+    if res["talk_fill"] == "dfhole":
+        # 말하는 중에는 말을 남기고 키 소리만 걷어 내므로 '12dB 넘게 줄었나'로 볼 수 없다.
+        # 지움은 말 없을 때 키로 판정하고, 말하는 중은 신경망 조각이 제때 나왔는지(늦은 양 50ms 이하)로 본다
+        ok = (res["press_erased_silent"] or 0) >= 0.95 and (res["release_erased_silent"] or 1) >= 0.9 \
+            and res["df_miss_ms"] <= 50 and len(press) >= 20
+    else:
+        ok = res["press_erased"] is not None and res["press_erased"] >= 0.95 and (res["release_erased"] or 1) >= 0.9 \
+            and len(press) >= 20
     res["pass"] = bool(ok)  # 지움 판정. 끊김은 따로 보고한다
     return res
 
@@ -113,8 +126,13 @@ def report(res):
         f"음수 = 이벤트가 먼저, 겹치지 않은 키 {res['lag_keys']}타)",
         f"누른 소리 지움: {pct(res['press_erased'])} (줄어든 크기 중앙 {f(res['press_drop_db_median'])}dB, 12dB 넘게 줄면 지운 것)",
         f"  말 없을 때(통째로 지움) {pct(res['press_erased_silent'])} / {res['heard_silent']}타, "
-        f"말하는 중(누름·뗌 80ms씩) {pct(res['press_erased_speaking'])} / {res['heard_speaking']}타",
-        f"뗀 소리 지움: {pct(res['release_erased'])} ({res['release_heard']}타가 소리로 잡힘)",
+        + (f"말하는 중(키 소리만 걷어 냄) 줄어든 크기 중앙 {f(res['speaking_press_drop_db'])}dB / {res['heard_speaking']}타"
+         if res.get("talk_fill") == "dfhole" else
+         f"말하는 중(누름·뗌 80ms씩) {pct(res['press_erased_speaking'])} / {res['heard_speaking']}타"),
+        f"뗀 소리 지움: {pct(res['release_erased'])} ({res['release_heard']}타가 소리로 잡힘)"
+        + (f", 말 없을 때 {pct(res['release_erased_silent'])}" if res.get("talk_fill") == "dfhole" else ""),
+        *([f"말하는 중 신경망 조각이 늦어 잡음으로 채운 양: {res['df_miss_ms']:.0f}ms · 섞은 가짜 키 {res['decoys']}타"]
+          if res.get("talk_fill") == "dfhole" else []),
         (f"오디오 끊김: {res['xruns']}번(시각 기록 없음, 켤 때 붙는 표시가 섞였을 수 있음)" if res["xruns_running"] is None else
          f"오디오 끊김: 켤 때(1초 안) {res['xruns_startup']}번, 쓰는 중 {res['xruns_running']}번")
         + (f" ({res['xrun_at']}초)" if res.get("xrun_at") else ""),
@@ -127,7 +145,8 @@ def report(res):
     elif res["pass"]:
         lines.append("판정: 통과. 실제 장치에서도 키 소리가 나가기 전에 지워졌습니다.")
     else:
-        lines.append("판정: 실패. 누른 소리 95%·뗀 소리 90% 넘게 지우지 못했습니다(키 시각 보정 값을 확인하세요).")
+        lines.append("판정: 실패. 누른 소리 95%·뗀 소리 90% 넘게 지우지 못했습니다(키 시각 보정 값을 확인하세요)"
+                     + ("; 또는 말하는 중 신경망 조각이 늦었습니다(다른 무거운 프로그램을 끄고 다시)." if res.get("talk_fill") == "dfhole" else "."))
     if res["xruns_running"]:
         lines.append(f"참고: 쓰는 중 소리가 {res['xruns_running']}번 아주 짧게 끊겼습니다(상대에게 '딱' 소리로 들릴 수 있음).")
     return "\n".join(lines)

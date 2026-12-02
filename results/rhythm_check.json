@@ -1,0 +1,9 @@
+{
+  "windows": 1200,
+  "detect_acc": {
+    "none": 1.0,
+    "noise": 1.0,
+    "dfhole": 1.0,
+    "dfdecoy": 0.49416666229565936
+  }
+}

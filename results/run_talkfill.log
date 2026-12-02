@@ -1,0 +1,156 @@
+말소리 블록 8개, 말하는 구간 키 433타 / 말 없는 구간 키 467타 (1s)
+/Users/jaewon/scratch/keystroke-acoustic/.venv/lib/python3.12/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
+  warnings.warn(
+방어 처리 끝: 지운 비율 37.1%, 경고 0번 (40s)
+fold 0 (141s)
+fold 1 (234s)
+fold 2 (323s)
+{
+  "session": "data/mine/Mac17_9_1202_0008",
+  "key_gain": 2.0,
+  "keys": 900,
+  "keys_in_speech": 433,
+  "mode_decision": {
+    "speech_keys_judged_speaking": 0.930715935334873,
+    "silent_keys_judged_silent": 0.9892933618843683
+  },
+  "muted_total": 0.3712232234741969,
+  "muted_in_speech_blocks": 0.16786983506944445,
+  "warnings": 0,
+  "estoi_mix": 0.8419754163037851,
+  "estoi_guarded": 0.7819346301560032,
+  "attack_all": {
+    "naive_mix": 0.5777777777777777,
+    "adaptive_mix": 0.5911111111111111,
+    "naive_guarded": 0.031111111111111114,
+    "adaptive_guarded": 0.04111111111111111
+  },
+  "attack_speech": {
+    "naive_mix": 0.27251732101616627,
+    "adaptive_mix": 0.4018475750577367,
+    "naive_guarded": 0.03233256351039261,
+    "adaptive_guarded": 0.02771362586605081
+  },
+  "attack_silent": {
+    "naive_mix": 0.860813704496788,
+    "adaptive_mix": 0.7665952890792291,
+    "naive_guarded": 0.029978586723768737,
+    "adaptive_guarded": 0.05353319057815846
+  },
+  "chance": 0.027777777777777776
+}
+말소리 블록 8개, 말하는 구간 키 433타 / 말 없는 구간 키 467타 (1s)
+/Users/jaewon/scratch/keystroke-acoustic/.venv/lib/python3.12/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
+  warnings.warn(
+방어 처리 끝: 지운 비율 36.9%, 경고 0번 (42s)
+fold 0 (142s)
+fold 1 (231s)
+fold 2 (319s)
+{
+  "session": "data/mine/Mac17_9_1202_0008",
+  "key_gain": 4.0,
+  "keys": 900,
+  "keys_in_speech": 433,
+  "mode_decision": {
+    "speech_keys_judged_speaking": 0.9353348729792148,
+    "silent_keys_judged_silent": 0.9892933618843683
+  },
+  "muted_total": 0.3694750268748484,
+  "muted_in_speech_blocks": 0.16657921006944443,
+  "warnings": 0,
+  "estoi_mix": 0.7355671725462123,
+  "estoi_guarded": 0.6364501790588598,
+  "attack_all": {
+    "naive_mix": 0.6366666666666666,
+    "adaptive_mix": 0.6644444444444445,
+    "naive_guarded": 0.03666666666666667,
+    "adaptive_guarded": 0.052222222222222225
+  },
+  "attack_speech": {
+    "naive_mix": 0.394919168591224,
+    "adaptive_mix": 0.5150115473441108,
+    "naive_guarded": 0.03464203233256351,
+    "adaptive_guarded": 0.06466512702078522
+  },
+  "attack_silent": {
+    "naive_mix": 0.860813704496788,
+    "adaptive_mix": 0.8029978586723768,
+    "naive_guarded": 0.03854389721627409,
+    "adaptive_guarded": 0.04068522483940043
+  },
+  "chance": 0.027777777777777776
+}
+말소리 블록 8개, 말하는 구간 키 433타 / 말 없는 구간 키 467타 (1s)
+/Users/jaewon/scratch/keystroke-acoustic/.venv/lib/python3.12/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
+  warnings.warn(
+방어 처리 끝: 지운 비율 37.3%, 경고 0번 (39s)
+fold 0 (137s)
+fold 1 (226s)
+fold 2 (315s)
+{
+  "session": "data/mine/Mac17_9_1202_0008",
+  "key_gain": 8.0,
+  "keys": 900,
+  "keys_in_speech": 433,
+  "mode_decision": {
+    "speech_keys_judged_speaking": 0.9168591224018475,
+    "silent_keys_judged_silent": 0.9935760171306209
+  },
+  "muted_total": 0.3732127816123598,
+  "muted_in_speech_blocks": 0.16972369791666667,
+  "warnings": 0,
+  "estoi_mix": 0.5952377129321734,
+  "estoi_guarded": 0.5095281954675153,
+  "attack_all": {
+    "naive_mix": 0.7011111111111111,
+    "adaptive_mix": 0.7533333333333333,
+    "naive_guarded": 0.03,
+    "adaptive_guarded": 0.05777777777777778
+  },
+  "attack_speech": {
+    "naive_mix": 0.5311778290993071,
+    "adaptive_mix": 0.6836027713625866,
+    "naive_guarded": 0.020785219399538105,
+    "adaptive_guarded": 0.06928406466512702
+  },
+  "attack_silent": {
+    "naive_mix": 0.8586723768736617,
+    "adaptive_mix": 0.8179871520342612,
+    "naive_guarded": 0.03854389721627409,
+    "adaptive_guarded": 0.047109207708779445
+  },
+  "chance": 0.027777777777777776
+}
+말소리 1/40말소리 2/40말소리 3/40말소리 4/40말소리 5/40말소리 6/40말소리 7/40말소리 8/40말소리 9/40말소리 10/40말소리 11/40말소리 12/40말소리 13/40말소리 14/40말소리 15/40말소리 16/40말소리 17/40말소리 18/40말소리 19/40말소리 20/40말소리 21/40말소리 22/40말소리 23/40말소리 24/40말소리 25/40말소리 26/40말소리 27/40말소리 28/40말소리 29/40말소리 30/40말소리 31/40말소리 32/40말소리 33/40말소리 34/40말소리 35/40말소리 36/40말소리 37/40말소리 38/40말소리 39/40말소리 40/40
+말소리 끝 54초
+  none    ESTOI 0.438  PESQ 1.04  PLCMOS 2.33  DNSMOS 1.27
+  noise   ESTOI 0.194  PESQ 1.03  PLCMOS 2.05  DNSMOS 1.47
+  dfhole  ESTOI 0.521  PESQ 1.07  PLCMOS 1.81  DNSMOS 1.77
+  df      ESTOI 0.634  PESQ 1.36  PLCMOS 3.75  DNSMOS 2.65
+창 0/900창 50/900창 100/900창 150/900창 200/900창 250/900창 300/900창 350/900창 400/900창 450/900창 500/900창 550/900창 600/900창 650/900창 700/900창 750/900창 800/900창 850/900
+창 만들기 끝 86초
+  겹 1 none    naive 0.557 adaptive 0.557  (117초)
+  겹 1 noise   naive 0.053 adaptive 0.103  (147초)
+  겹 1 dfhole  naive 0.037 adaptive 0.073  (176초)
+  겹 1 df      naive 0.037 adaptive 0.020  (206초)
+  겹 2 none    naive 0.593 adaptive 0.593  (236초)
+  겹 2 noise   naive 0.037 adaptive 0.077  (266초)
+  겹 2 dfhole  naive 0.050 adaptive 0.060  (295초)
+  겹 2 df      naive 0.040 adaptive 0.017  (325초)
+  겹 3 none    naive 0.633 adaptive 0.633  (355초)
+  겹 3 noise   naive 0.040 adaptive 0.090  (384초)
+  겹 3 dfhole  naive 0.023 adaptive 0.040  (414초)
+  겹 3 df      naive 0.033 adaptive 0.030  (444초)
+none    naive 0.594  adaptive 0.594
+noise   naive 0.043  adaptive 0.090
+dfhole  naive 0.037  adaptive 0.058
+df      naive 0.037  adaptive 0.022
+1/602/603/604/605/606/607/608/609/6010/6011/6012/6013/6014/6015/6016/6017/6018/6019/6020/6021/6022/6023/6024/6025/6026/6027/6028/6029/6030/6031/6032/6033/6034/6035/6036/6037/6038/6039/6040/6041/6042/6043/6044/6045/6046/6047/6048/6049/6050/6051/6052/6053/6054/6055/6056/6057/6058/6059/6060/60
+none    키 친 자리 찾기 정확도 1.000 (50% = 못 찾음)
+
+noise   키 친 자리 찾기 정확도 1.000 (50% = 못 찾음)
+
+dfhole  키 친 자리 찾기 정확도 1.000 (50% = 못 찾음)
+
+dfdecoy 키 친 자리 찾기 정확도 0.494 (50% = 못 찾음)
+DONE

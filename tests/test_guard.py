@@ -103,6 +103,95 @@ def test_burst_keeps_muting_between_keys():
 
 def test_output_length_and_delay():
     x = signal()
-    y, g = run(x, [], "auto")
+    y, g = run(x, [], "auto", talk_fill="noise")
     assert len(y) == len(x)
     assert g.D == int(0.06 * SR)
+    _, g2 = run(x[:SR // 10], [], "auto")          # 말하는 중 구멍을 신경망으로 채우면 조각 계산을 기다리려고 100ms
+    assert g2.D == int(0.1 * SR)
+
+
+def test_dfhole_keeps_speech_removes_click():
+    """말하는 중 구멍(dfhole): 구멍 안에서 말(배음 있는 소리)은 남고 키 소리(딸깍)는 줄어야 한다. 파일 처리는 늦는 조각이 없다."""
+    sr = 48000
+    rng = np.random.default_rng(0)
+    t = np.arange(sr * 3) / sr
+    f0 = 140 + 20 * np.sin(2 * np.pi * 0.7 * t)
+    voice = sum(0.05 / k * np.sin(2 * np.pi * k * np.cumsum(f0) / sr) for k in range(1, 12)).astype(np.float32)
+    voice *= (0.6 + 0.4 * np.sin(2 * np.pi * 3 * t) ** 2).astype(np.float32)
+    click = np.zeros_like(voice)
+    downs = [1.0, 1.5, 2.0]
+    n = int(0.03 * sr)
+    for d in downs:
+        s = int((d + 0.01) * sr)
+        click[s:s + n] += (rng.normal(0, 0.4, n) * np.exp(-np.arange(n) / (n / 5))).astype(np.float32)
+    x = voice + click
+    g = G.Guard(G.Config(sr=sr, mode="holes", calibrate=False, talk_fill="dfhole"))
+    ev = sorted([(int(d * sr), "down") for d in downs] + [(int((d + 0.08) * sr), "up") for d in downs])
+    outs, k = [], 0
+    for s in range(0, len(x), 256):
+        while k < len(ev) and ev[k][0] < s + 256:
+            (g.key_down if ev[k][1] == "down" else g.key_up)(ev[k][0])
+            k += 1
+        outs.append(g.feed(x[s:s + 256]))
+    outs.append(g.feed(np.zeros(g.D, np.float32)))
+    y = np.concatenate(outs)[g.D:g.D + len(x)]
+    assert g.stats.df_miss == 0
+    for d in downs:
+        a, b = int((d + 0.01) * sr), int((d + 0.04) * sr)
+        resid = y[a:b] - voice[a:b]
+        click_db = 20 * np.log10(np.sqrt(np.mean(click[a:b] ** 2)) / np.sqrt(np.mean(resid ** 2)))
+        assert click_db > 6, click_db                     # 키 소리(와 오차)가 6dB 넘게 줄어든다
+        a2, b2 = int((d + 0.05) * sr), int((d + 0.09) * sr)  # 딸깍이 끝난 구멍 뒷부분: 말이 남아 있다
+        corr = np.corrcoef(y[a2:b2], voice[a2:b2])[0, 1]
+        assert corr > 0.7, corr
+
+
+def test_decoys_collected_when_silent_and_mixed_when_speaking():
+    """말없이 친 키로 조각을 모으고, 말하면서 칠 때 키마다 가짜 키 하나를 섞어 구멍까지 낸다."""
+    import types
+    sr = 48000
+    rng = np.random.default_rng(1)
+    x = rng.normal(0, 0.01, sr * 5).astype(np.float32)
+    n = int(0.03 * sr)
+    downs = [0.5 + 0.3 * k for k in range(6)] + [3.0 + 0.3 * k for k in range(4)]
+    for d in downs:
+        s = int((d + 0.005) * sr)
+        x[s:s + n] += (rng.normal(0, 0.3, n) * np.exp(-np.arange(n) / (n / 5))).astype(np.float32)
+    vad = types.SimpleNamespace(last_speech=-10**12, feed=lambda blk: None)
+    g = G.Guard(G.Config(sr=sr, mode="auto", calibrate=False, decoys=True), vad)
+    ev = sorted([(int(d * sr), "down") for d in downs] + [(int((d + 0.08) * sr), "up") for d in downs])
+    k = 0
+    out = []
+    for s in range(0, len(x), 256):
+        if s >= int(2.8 * sr):
+            vad.last_speech = s                       # 2.8초부터 '말하는 중'
+        while k < len(ev) and ev[k][0] < s + 256:
+            (g.key_down if ev[k][1] == "down" else g.key_up)(ev[k][0])
+            k += 1
+        out.append(g.feed(x[s:s + 256]))
+    assert len(g.snips) == 6                          # 말없이 친 6타에서 조각
+    assert all(abs(h - 0.08 * sr) <= 2 for _, h in g.snips)            # 실제로 누르고 있던 시간을 같이 기록
+    assert all(abs(len(sn) - (0.075 + 0.08 + 0.08) * sr) <= 3 for sn, _ in g.snips)  # 누름 75ms 앞 ~ 뗌 80ms 뒤
+    assert g.stats.keys_while_speaking == 4
+    assert g.stats.decoys == 4                        # 말하면서 친 4타마다 가짜 키 하나
+    assert g.stats.df_miss == 0
+    assert np.isfinite(np.concatenate(out)).all()
+
+
+
+def test_decoy_snippets_skip_keys_with_neighbors():
+    """조각 안에 다른 키 소리가 섞이면 그 키는 걷히지 않고 새므로, 앞뒤로 가까운 키가 있는 누름은 조각으로 쓰지 않는다."""
+    import types
+    sr = 48000
+    x = np.random.default_rng(2).normal(0, 0.01, sr * 2).astype(np.float32)
+    vad = types.SimpleNamespace(last_speech=-10**12, feed=lambda blk: None)
+    g = G.Guard(G.Config(sr=sr, mode="auto", calibrate=False, decoys=True), vad)
+    downs = [0.5, 0.62, 1.2]                          # 앞 둘은 120ms 간격(겹침), 마지막만 고립
+    ev = sorted([(int(d * sr), "down") for d in downs] + [(int((d + 0.08) * sr), "up") for d in downs])
+    k = 0
+    for s in range(0, len(x), 256):
+        while k < len(ev) and ev[k][0] < s + 256:
+            (g.key_down if ev[k][1] == "down" else g.key_up)(ev[k][0])
+            k += 1
+        g.feed(x[s:s + 256])
+    assert len(g.snips) == 1

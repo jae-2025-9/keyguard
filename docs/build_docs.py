@@ -44,7 +44,39 @@ def values():
     sp = rows("tradeoff_speech_m5pro.json")
     rp = j("live_replay.json")["cal"]                      # 1차 녹음을 보정 켜고 다시 처리
     l1, l2 = j("live_test1.json"), j("live_test2.json")   # 실시간 1차(보정 없음), 2차(자동 보정)
+    fc = j("fill_compare.json")
+    fs, fa = fc["speech"], fc["attack"]
+    est = lambda k: f"{fs[k]['estoi']:.2f}"  # noqa: E731
+    fc8 = j("fill_compare_g8.json") if (R / "fill_compare_g8.json").exists() else None
+    rh = j("rhythm_check.json")["detect_acc"] if (R / "rhythm_check.json").exists() else {}
+    st = j("live_stress.json") if (R / "live_stress.json").exists() else None
+    fcv = {
+        **{f"FC_{n}_ESTOI": est(k) for n, k in [("NONE", "none"), ("NOISE", "noise"), ("PLC", "plc"), ("DF", "dfhole")]},
+        **{f"FC_{n}_ESTOI_W": f"{fs[k]['estoi'] * 100:.0f}" for n, k in [("NONE", "none"), ("NOISE", "noise"), ("PLC", "plc"), ("DF", "dfhole")]},
+        **{f"FC_{n}_ATK": pct(fa[k]["adaptive"]) for n, k in [("NONE", "none"), ("NOISE", "noise"), ("PLC", "plc"), ("DF", "dfhole")]},
+        "FC_NOISE_DNS": f"{fs['noise']['dnsmos']:.2f}", "FC_DF_DNS": f"{fs['dfhole']['dnsmos']:.2f}",
+        "FC_NONE_DNS": f"{fs['none']['dnsmos']:.2f}", "FC_PLC_DNS": f"{fs['plc']['dnsmos']:.2f}",
+        "FC_NONE_PLC": f"{fs['none']['plcmos']:.2f}", "FC_NOISE_PLC": f"{fs['noise']['plcmos']:.2f}",
+        "FC_PLC_PLCM": f"{fs['plc']['plcmos']:.2f}", "FC_DF_PLC": f"{fs['dfhole']['plcmos']:.2f}",
+        "FC_DFALL_ESTOI": est("df"), "FC_DFALL_DNS": f"{fs['df']['dnsmos']:.2f}", "FC_DFALL_PLC": f"{fs['df']['plcmos']:.2f}",
+        "FC_DFALL_ATK": pct(fa["df"]["adaptive"]), "FC_HPSS_ESTOI": est("dfhpss"),
+        "FC_DECOY_ESTOI": est("dfdecoy") if "dfdecoy" in fs else "—",
+        "FC8_README": (f" 말소리를 작게 해 키 소리가 잘 들리게 해도(키 소리 = 말소리 8배) 방어 없음 {pct(fc8['attack']['none']['adaptive'])}% → "
+                       f"걷어 내기 {pct(fc8['attack']['dfhole']['adaptive'])}%(잡음 채움 {pct(fc8['attack']['noise']['adaptive'])}%, "
+                       f"말 알아듣기 {fc8['speech']['noise']['estoi']:.2f} → {fc8['speech']['dfhole']['estoi']:.2f}).") if fc8 and "attack" in fc8 else "",
+        "RH_DECOY": pct(rh["dfdecoy"], 0) if rh and "dfdecoy" in rh else "—",
+        "DEC_SP_ADAPT": pct(j("e2e_m5pro_g2_decoys.json")["attack_speech"]["adaptive_guarded"]),
+        "DEC_ESTOI": f"{j('e2e_m5pro_g2_decoys.json')['estoi_guarded']:.2f}",
+        "STRESS_KEYS": str(st["keys"]) if st else "—", "STRESS_SPK": str(st.get("keys_while_speaking", "—")) if st else "—",
+        "STRESS_DECOYS": str(st.get("decoys", "—")) if st else "—", "STRESS_XRUN": str(st["xruns"]) if st else "—",
+        "FC8_NOTE": (f" · 말소리를 작게(키 소리 8배) 해도 걷어 내면 {pct(fc8['attack']['dfhole']['adaptive'])}%"
+                     f"(잡음 {pct(fc8['attack']['noise']['adaptive'])}%, 방어 없음 {pct(fc8['attack']['none']['adaptive'])}%)") if fc8 and "attack" in fc8 else "",
+        "RH_NONE": pct(rh["none"], 0) if rh else "—", "RH_NOISE": pct(rh["noise"], 0) if rh else "—",
+        "RH_DF": pct(rh["dfhole"], 0) if rh else "—",
+        "STRESS_SEC": f"{st['seconds']:.0f}" if st else "—", "STRESS_MISS": "0개" if st and st["df_miss"] == 0 else (f"{st['df_miss_ms']:.0f}ms 분량" if st else "—"),
+    }
     return {
+        **fcv,
         "LIVE_LAG": f"{abs(l1['lag_ms_median']):.0f}", "LIVE2_LAG": f"{abs(l2['lag_ms_median']):.0f}",
         "LIVE1_SEC": f"{l1['seconds']:.0f}", "LIVE1_KEYS": str(l1["keys_logged"]), "LIVE1_SPK": str(l1["keys_while_speaking"]),
         "LIVE2_SEC": f"{l2['seconds']:.0f}", "LIVE2_KEYS": str(l2["keys_logged"]), "LIVE2_SPK": str(l2["keys_while_speaking"]),

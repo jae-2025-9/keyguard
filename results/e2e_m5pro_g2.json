@@ -7,28 +7,28 @@
     "speech_keys_judged_speaking": 0.930715935334873,
     "silent_keys_judged_silent": 0.9892933618843683
   },
-  "muted_total": 0.3563469130400582,
-  "muted_in_speech_blocks": 0.16774522569444444,
-  "warnings": 87,
+  "muted_total": 0.3712232234741969,
+  "muted_in_speech_blocks": 0.16786983506944445,
+  "warnings": 0,
   "estoi_mix": 0.8419754163037851,
-  "estoi_guarded": 0.6990917688779199,
+  "estoi_guarded": 0.7819346301560032,
   "attack_all": {
     "naive_mix": 0.5777777777777777,
     "adaptive_mix": 0.5911111111111111,
-    "naive_guarded": 0.030000000000000002,
-    "adaptive_guarded": 0.05555555555555556
+    "naive_guarded": 0.031111111111111114,
+    "adaptive_guarded": 0.04111111111111111
   },
   "attack_speech": {
     "naive_mix": 0.27251732101616627,
     "adaptive_mix": 0.4018475750577367,
     "naive_guarded": 0.03233256351039261,
-    "adaptive_guarded": 0.07390300230946882
+    "adaptive_guarded": 0.02771362586605081
   },
   "attack_silent": {
     "naive_mix": 0.860813704496788,
     "adaptive_mix": 0.7665952890792291,
-    "naive_guarded": 0.027837259100642397,
-    "adaptive_guarded": 0.03854389721627409
+    "naive_guarded": 0.029978586723768737,
+    "adaptive_guarded": 0.05353319057815846
   },
   "chance": 0.027777777777777776
 }

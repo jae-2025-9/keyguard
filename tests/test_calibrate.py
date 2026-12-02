@@ -20,7 +20,7 @@ def run(calibrate):
         for at, amp in [(t, 0.3), (t + 0.08, 0.15)]:
             s = int((at + LATE) * SR)
             x[s:s + n] += (rng.normal(0, amp, n) * np.exp(-np.arange(n) / (n / 3))).astype(np.float32)
-    g = G.Guard(G.Config(sr=SR, mode="holes", calibrate=calibrate))  # 구멍 모드, VAD 없음(=말 없음으로 보정)
+    g = G.Guard(G.Config(sr=SR, mode="holes", talk_fill="noise", calibrate=calibrate))  # 구멍 모드, VAD 없음(=말 없음으로 보정)
     ev = sorted([(int(t * SR), "down") for t in downs] + [(int((t + 0.08) * SR), "up") for t in downs])
     outs, k = [], 0
     for s in range(0, len(x), BLOCK):

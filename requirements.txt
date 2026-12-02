@@ -12,3 +12,6 @@ pystoi
 silero-vad
 webrtcvad-wheels
 deepfilternet
+pesq
+speechmos
+onnxruntime

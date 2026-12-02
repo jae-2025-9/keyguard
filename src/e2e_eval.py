@@ -59,6 +59,10 @@ def main():
     ap.add_argument("--epochs", type=int, default=80)
     ap.add_argument("--workdir", type=Path, default=ROOT / "data/e2e")
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--estoi-only", action="store_true", help="방어 처리와 말 알아듣기만 재고 공격 학습은 건너뜀")
+    ap.add_argument("--decoys", action="store_true", help="리듬 숨기기(가짜 키) 켬")
+    ap.add_argument("--decoy-pre", type=float, default=75.0)
+    ap.add_argument("--decoy-post", type=float, default=80.0)
     a = ap.parse_args()
     rng = np.random.default_rng(0)
     a.workdir.mkdir(parents=True, exist_ok=True)
@@ -89,7 +93,7 @@ def main():
     sf.write(a.workdir / "mix.wav", mix, sr, subtype="FLOAT")
     print(f"말소리 블록 {len(blocks)}개, 말하는 구간 키 {in_speech.sum()}타 / 말 없는 구간 키 {(~in_speech).sum()}타 ({time.time() - t0:.0f}s)", flush=True)
 
-    stats = G.run_file(a.workdir / "mix.wav", f"{a.session}.keys.csv", a.workdir / "guarded.wav", G.Config(mode="auto"), event_latency_ms=10)
+    stats = G.run_file(a.workdir / "mix.wav", f"{a.session}.keys.csv", a.workdir / "guarded.wav", G.Config(mode="auto", decoys=a.decoys, decoy_pre_ms=a.decoy_pre, decoy_post_ms=a.decoy_post), event_latency_ms=10)
     gd, _ = sf.read(a.workdir / "guarded.wav", dtype="float32")
     dec = np.array([spk for _, spk in stats.decisions])
     print(f"방어 처리 끝: 지운 비율 {stats.muted / stats.total * 100:.1f}%, 경고 {len(stats.warnings)}번 ({time.time() - t0:.0f}s)", flush=True)
@@ -98,6 +102,9 @@ def main():
     est_mix = [stoi(sp[lo:hi], mix[lo:hi], sr, extended=True) for lo, hi in blocks]
     est_gd = [stoi(sp[lo:hi], gd[lo:hi], sr, extended=True) for lo, hi in blocks]
     muted_speech = float(np.mean([np.mean(np.abs(gd[lo:hi] - mix[lo:hi]) > 1e-6) for lo, hi in blocks]))
+    if a.estoi_only:
+        print(f"ESTOI {np.mean(est_mix):.3f} -> {np.mean(est_gd):.3f}, 가짜 키 {stats.decoys}타", flush=True)
+        return
 
     # 공격: 같은 위치에서 창 자르기
     W = {name: cut(librosa.resample(sig, orig_sr=sr, target_sr=SR), starts) for name, sig in
